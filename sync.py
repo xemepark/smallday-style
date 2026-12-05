@@ -4,7 +4,7 @@
 """
 import base64, json, os, pathlib, sys, time, urllib.parse, urllib.request
 
-API = os.environ.get('SYNC_API') or 'APPS_SCRIPT_EXEC_URL'
+API = os.environ.get('SYNC_API') or 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec'
 ROOT = pathlib.Path(__file__).resolve().parent
 IMG = ROOT / 'img'
 DATA = ROOT / 'data' / 'styles.json'
