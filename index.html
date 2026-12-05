@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小日子寫真館 台北店｜新生兒造型選擇</title>
-<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v4.2.0">
+<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v4.2.1">
 <style>
 :root{
   --bg:#FAF6F1; --paper:#FFFFFF; --ink:#3B3330; --ink2:#7A6E68; --ink3:#A89D96;
@@ -160,7 +160,7 @@ img{display:block;max-width:100%}
       <div class="err" id="eStart"></div>
       <button class="btn block">確認，開始挑選造型</button>
     </form>
-    <div class="ft">小日子寫真館 Smallday Photography · v4.2.0</div>
+    <div class="ft">小日子寫真館 Smallday Photography · v4.2.1</div>
   </div>
 </section>
 
@@ -203,7 +203,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.2.0';
+const VERSION = '4.2.1';
 const STORE = '台北店';                // 本頁只顯示此門市
 const DATA_URL = 'data/styles.json';   // 同步器產生，與網頁同站
 const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec';                 // Apps Script /exec 網址；留空 = 示範模式
@@ -690,7 +690,7 @@ $('#sendBtn').addEventListener('click', () => {
 function renderDone(item, st, err){
   const head = {
     wait: ['<div class="spin"></div>', '傳送中…', '請稍候，正在送出您的選擇'],
-    ok:   ['<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', '已送出', '我們已收到您選擇的造型，<br>將為寶寶準備，謝謝您！'],
+    ok:   ['<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', '已送出', '我們已收到您選擇的造型，會盡可能為寶寶準備。<br>實際道具與佈置可能依現場狀況略有不同，<br>敬請見諒，謝謝您！'],
     net:  ['<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>', '尚未送出', '網路不穩定，恢復連線後會自動送出，<br>請不要關閉此頁面'],
     bad:  ['<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>', '送出失敗', esc(err || '') + '<br>請截圖此畫面並告知您的專屬業務']
   }[st];
