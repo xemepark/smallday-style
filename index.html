@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小日子寫真館 台北店｜新生兒造型選擇</title>
+<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v3.6.0">
+<style>
+:root{
+  --bg:#FAF6F1; --paper:#FFFFFF; --ink:#3B3330; --ink2:#7A6E68; --ink3:#A89D96;
+  --line:#EAE1D8; --accent:#B07A63; --accent-d:#94634E; --accent-soft:#F3E7DF; --ok:#6F8F72; --bad:#B4492E;
+  --serif:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+img{display:block;max-width:100%}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.demo{background:#FFF6E0;color:#8A6A1F;font-size:12.5px;text-align:center;padding:6px 12px}
+.demo button{color:#8A6A1F;text-decoration:underline;font-size:12.5px;margin-left:6px}
+.prev{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:12px;padding:9px 12px;margin:-4px 0 16px;font-size:13px;color:var(--ink2)}
+.prev span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prev button{color:var(--accent-d);font-size:13px;flex:none;padding:4px 0}
+.hd{padding:calc(26px + env(safe-area-inset-top)) 20px 4px;text-align:center}
+.brand{font-family:var(--serif);letter-spacing:.42em;font-size:12px;color:var(--accent);margin-bottom:6px;padding-left:.42em}
+.storetag{display:inline-block;font-size:12px;letter-spacing:.2em;color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:2px 12px 2px 14px;margin-bottom:10px;background:var(--paper)}
+.hd h1{font-family:var(--serif);font-weight:600;font-size:24px;margin:0;letter-spacing:.06em}
+.hd p{margin:8px 0 0;color:var(--ink2);font-size:14px}
+.hd p b{color:var(--accent-d)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:12px 22px;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;font-size:16px;transition:background .2s,transform .1s;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn:disabled{background:#d6ccc4;cursor:not-allowed;transform:none}
+.btn.block{width:100%}
+.btn.ghost{background:transparent;color:var(--ink2);border:1px solid var(--line)}
+
+/* 步驟一：基本資料 */
+.start{max-width:460px;margin:18px auto 0;padding:0 18px calc(30px + env(safe-area-inset-bottom))}
+.panel{background:var(--paper);border-radius:18px;padding:22px 20px 20px;box-shadow:0 1px 3px rgba(59,51,48,.05)}
+.steps{display:flex;justify-content:center;gap:6px;margin:0 0 16px;font-size:12px;color:var(--ink3)}
+.steps span{padding:2px 10px;border-radius:999px;background:#F1EBE5}
+.steps span.on{background:var(--accent-soft);color:var(--accent-d)}
+.fld{margin-bottom:16px}
+.fld>label,.fld>.lbl{display:block;font-size:14px;color:var(--ink2);margin-bottom:6px}
+.fld em{color:var(--accent);font-style:normal}
+.fld input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#FDFBF9;color:var(--ink);outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
+.fld input:focus{border-color:var(--accent);background:#fff}
+.fld.bad input,.fld.bad .seg{border-color:var(--bad)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border-radius:12px}
+.seg button{min-height:48px;border:1px solid var(--line);border-radius:12px;background:#FDFBF9;font-size:15px;color:var(--ink2);transition:.15s}
+.seg button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-d);font-weight:600}
+.reveal{animation:rv .25s ease}
+@keyframes rv{from{opacity:0;transform:translateY(-4px)}}
+.hint{font-size:12px;color:var(--ink3);margin-top:5px}
+.notice{max-width:1080px;margin:10px auto 0;padding:10px 14px;border-radius:12px;background:#FBEFE6;color:#A3593A;font-size:13.5px}
+.err{color:var(--bad);font-size:13px;min-height:20px;margin:-4px 0 10px}
+
+/* 步驟二：選造型 */
+.info{position:sticky;top:0;z-index:20;background:rgba(250,246,241,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.info-in{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.info-txt{flex:1;font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info-txt b{color:var(--ink);font-size:14px;margin-right:4px}
+.link{font-size:13px;color:var(--accent-d);padding:6px 2px;flex:none}
+.pickhd{text-align:center;padding:18px 16px 4px}
+.pickhd h2{font-family:var(--serif);font-size:20px;margin:0;font-weight:600}
+.pickhd p{margin:4px 0 0;color:var(--ink2);font-size:13.5px}
+.wrap{max-width:1080px;margin:0 auto;padding:10px 10px 150px}
+.count{font-size:12.5px;color:var(--ink3);padding:4px 4px 10px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}
+@media(min-width:960px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.card{position:relative;border-radius:10px;overflow:hidden;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 160px;transition:transform .12s,box-shadow .15s}
+.card:active{transform:scale(.97)}
+.card .ph{aspect-ratio:4/5;background:#efe7df}
+.card .ph img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}
+.card .ph img.ld{opacity:1}
+.card .pick{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.88);display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.12);font-size:14px;font-weight:700;color:var(--ink3);pointer-events:none}
+.card .pick svg{width:15px;height:15px}
+.card.sel{box-shadow:0 0 0 3px var(--accent)}
+.card.sel .pick{background:var(--accent);color:#fff}
+.card.sel .ph img{filter:brightness(.92)}
+.card.dim{opacity:.45}
+.uid{position:absolute;left:6px;bottom:6px;font-size:12px;font-weight:600;line-height:1;letter-spacing:.02em;color:#fff;background:rgba(40,33,30,.62);padding:4px 7px;border-radius:6px;font-variant-numeric:tabular-nums;pointer-events:none}
+@media(min-width:640px){.uid{font-size:13px;left:8px;bottom:8px;padding:5px 8px}}
+.picked .uid{font-size:11px;left:5px;bottom:5px;padding:3px 6px}
+.empty{text-align:center;color:var(--ink3);padding:70px 20px;font-size:14px;grid-column:1/-1}
+.empty .big{font-family:var(--serif);font-size:18px;color:var(--ink2);margin-bottom:6px}
+.skel{aspect-ratio:4/5;border-radius:10px;background:linear-gradient(90deg,#efe7df 0%,#f6f0ea 50%,#efe7df 100%);background-size:200% 100%;animation:sk 1.3s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+
+.tray{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--paper);border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(59,51,48,.06)}
+.tray-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.slots{display:flex;gap:7px;flex:none}
+.slot{width:46px;height:58px;border-radius:9px;border:1.5px dashed #d8ccc1;display:grid;place-items:center;color:var(--ink3);font-size:13px;position:relative;overflow:hidden}
+.slot img{width:100%;height:100%;object-fit:cover}
+.slot.f{border:0;cursor:pointer}
+.slot .x{position:absolute;top:2px;right:2px;width:17px;height:17px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:17px;text-align:center}
+.slot .n{position:absolute;left:3px;bottom:3px;font-size:10px;background:var(--accent);color:#fff;border-radius:4px;padding:0 4px}
+.tray-txt{flex:1;font-size:12.5px;color:var(--ink2);line-height:1.35}
+.tray-txt b{font-size:15px;color:var(--ink)}
+.tray .btn{padding:12px 18px}
+
+/* 步驟三：結果 */
+.done{max-width:460px;margin:0 auto;padding:calc(48px + env(safe-area-inset-top)) 20px 40px;text-align:center}
+.done .ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;margin:0 auto 16px;background:#F1EBE5;color:var(--ink3)}
+.done.ok .ic{background:#E7EFE7;color:var(--ok)}
+.done.bad .ic{background:#FBEAE4;color:var(--bad)}
+.spin{width:26px;height:26px;border:3px solid #d8ccc1;border-top-color:var(--accent);border-radius:50%;animation:spn .8s linear infinite}
+@keyframes spn{to{transform:rotate(360deg)}}
+.done h2{font-family:var(--serif);margin:0 0 6px;font-size:24px}
+.done .msg{color:var(--ink2);font-size:14px}
+.sum{background:var(--paper);border-radius:16px;padding:16px;margin:22px 0 16px;text-align:left;font-size:14px}
+.sum dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0 0 14px}
+.sum dt{color:var(--ink3)}.sum dd{margin:0}
+.picked{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.picked .p{position:relative}
+.picked img{aspect-ratio:4/5;object-fit:cover;border-radius:9px;width:100%}
+.picked .o{position:absolute;top:5px;left:5px;background:var(--accent);color:#fff;font-size:11px;border-radius:5px;padding:0 6px}
+.no{font-size:13px;color:var(--ink3);letter-spacing:.05em}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(10px);background:rgba(40,33,30,.9);color:#fff;font-size:14px;padding:9px 16px;border-radius:999px;opacity:0;transition:.25s;z-index:80;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.ft{text-align:center;font-size:11.5px;color:var(--ink3);padding:24px 0 0}
+</style>
+</head>
+<body>
+<div id="demoBar" class="demo" hidden>示範模式：照片以色塊代替，送出紀錄只存在這台裝置，可模擬多位客戶（<span id="demoN">0</span> 筆）<button type="button" id="demoClear">清除紀錄</button></div>
+
+<!-- 步驟一：填資料 -->
+<section id="vStart">
+  <header class="hd">
+    <div class="brand">SMALLDAY</div>
+    <div class="storetag">台北店</div>
+    <h1>新生兒造型選擇</h1>
+    <p>請先填寫拍攝資料，再挑選喜歡的造型（<b>最多 3 個</b>）</p>
+  </header>
+  <div class="start">
+    <form class="panel" id="fStart" novalidate>
+      <div class="steps"><span class="on">① 拍攝資料</span><span>② 挑選造型</span><span>③ 送出</span></div>
+      <div class="prev" id="prev" hidden><span id="prevTxt"></span><button type="button" id="usePrev">帶入</button><button type="button" id="dropPrev" aria-label="不使用">✕</button></div>
+      <div class="fld" data-f="name"><label for="iName">客戶姓名 <em>*</em></label>
+        <input id="iName" name="name" autocomplete="name" enterkeyhint="next" maxlength="30" placeholder="請輸入媽媽姓名"></div>
+      <div class="fld" data-f="phone"><label for="iPhone">聯絡電話 <em>*</em></label>
+        <input id="iPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" maxlength="14" placeholder="0912-345-678">
+        <div class="hint">如造型有問題，我們會以此電話與您聯繫</div></div>
+      <div class="fld" data-f="date"><label for="iDate">拍攝日期 <em>*</em></label>
+        <input id="iDate" name="date" type="date"></div>
+      <div class="fld" data-f="center" id="fCenter"><label for="iCenter">月子中心 <em>*</em></label>
+        <input id="iCenter" name="center" maxlength="40" enterkeyhint="done" placeholder="例如：○○產後護理之家"></div>
+      <div class="err" id="eStart"></div>
+      <button class="btn block">確認，開始挑選造型</button>
+    </form>
+    <div class="ft">小日子寫真館 Smallday Photography · v3.6.0</div>
+  </div>
+</section>
+
+<!-- 步驟二：選造型 -->
+<section id="vPick" hidden>
+  <div class="info"><div class="info-in">
+    <div class="info-txt" id="infoTxt"></div>
+    <button class="link" id="editInfo">修改資料</button>
+  </div></div>
+  <div class="notice" id="notice" hidden></div>
+  <div class="pickhd"><h2>挑選喜歡的造型（最多 3 個）</h2><p>點一下選取，再點一次取消；選取順序即為順位<br>縮圖左下角為造型編號</p></div>
+  <main class="wrap">
+    <div class="count" id="count"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+  <div class="tray"><div class="tray-in">
+    <div class="slots" id="slots"></div>
+    <div class="tray-txt" id="trayTxt"></div>
+    <button class="btn" id="sendBtn" disabled>確認送出</button>
+  </div></div>
+</section>
+
+<!-- 步驟三：結果 -->
+<section id="vDone" hidden>
+  <div class="done" id="done"></div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ===== 設定 ===== */
+const VERSION = '3.6.0';
+const STORE = '台北店';                // 本頁只顯示此門市
+const DATA_URL = 'data/styles.json';   // 同步器產生，與網頁同站
+const SUBMIT_URL = '';                 // Apps Script /exec 網址；留空 = 示範模式
+const MAX_PICK = 3;
+const EAGER = 12;
+const PLACE = '月子中心';             // 拍攝地點固定為月子中心
+
+/* ===== 示範資料（台北店 181 筆） ===== */
+/* [UNID,名稱,風格,性別,主色系,姿勢,適用地點,圖數,次色系] */
+const DEMO = [
+["77d6c1eb","美味麵包","職業","男寶","米白","躺姿,側躺","皆可",1,""],
+["e0625e90","小魔女","童趣,日式","","藍","趴姿,立蛋","皆可",1,""],
+["883c342d","麻將","童趣","男寶女寶皆可","紅","坐姿","皆可",1,""],
+["736dd92d","綠野仙蹤","清新","女寶","綠","包裹","皆可",1,"紅"],
+["22053dae","天使雲朵","經典","男寶女寶皆可","白","趴姿","皆可",1,""],
+["ee108c16","星月之森","清新","女寶","藍","包裹","皆可",1,"綠"],
+["10451dbe","掌心守護","經典","","米白","側趴,側躺,躺姿,趴姿","皆可",1,"白"],
+["91e9a13b","小畫家","童趣","男寶女寶皆可","米白","坐姿","皆可",1,"淺棕色"],
+["4c420cbb","星月童話","經典","男寶","藍","躺姿,側趴,側躺","皆可",1,""],
+["a763a1dd","麵包公主","主題","女寶","咖啡","坐姿,側躺","皆可",1,"米白"],
+["37e19af4","綠野白兔","清新","男寶女寶皆可","藍綠","躺姿,側趴,側躺,趴姿","皆可",1,"白"],
+["163ce32c","花花仙子","清新","女寶","白","躺姿,側躺","皆可",1,"米白"],
+["40285543","白兔搗藥迎中秋","節慶","男寶女寶皆可","白","躺姿,趴姿,側趴,側躺","皆可",1,"綠"],
+["f2c199d7","夢境仙蹤","清新","","淺灰","躺姿,側躺","皆可",1,""],
+["43b7a9fe","羽毛天使","清新","","白","側趴,側躺","皆可",1,""],
+["2000771d","兔耳月餅甜甜夢","節慶","男寶女寶皆可","棕卡其","側趴,側躺,趴姿,躺姿","皆可",1,"橘、米白"],
+["5f6b25c2","粉色公主","清新","女寶","粉紅","躺姿,側趴,側躺,趴姿","皆可",1,""],
+["f06bb166","香奈兒貴婦","清新","女寶","米白","坐姿,側躺,側趴","皆可",1,""],
+["5ac3ccf5","初生序曲","職業,可愛,主題","女寶","米色","包裹","皆可",1,"淺棕色"],
+["ebbb49d3","柚子寶寶迎中秋","節慶","男寶女寶皆可","綠","立蛋,包裹","皆可",1,"橘、米白"],
+["4629ad2e","紫色仙子","經典","女寶","紫","側趴,躺姿,側躺","皆可",1,""],
+["71b7e8d6","萬聖節南瓜小精靈","節慶","男寶女寶皆可","橘","包裹","皆可",1,"棕、黑"],
+["700f9e86","愛的第一筆","職業,可愛,主題","男寶女寶皆可","米色","包裹,躺姿","皆可",1,"淺棕色"],
+["5c46cd07","聖誕綠精靈","節慶","男寶女寶皆可","綠","躺姿,趴姿,側趴,側躺","皆可",1,"紅、白"],
+["0fd49122","嫩芽稚語","清新","女寶","白","包裹","皆可",1,"綠"],
+["04cf010b","紅色靜誕","節慶","男寶女寶皆可","紅","包裹","皆可",1,"綠、白"],
+["d67cf929","粉色甜心","經典","女寶","粉紅","側趴,側躺","皆可",1,""],
+["e62cab8b","聖誕毛線暖暖包","節慶","男寶女寶皆可","紅","躺姿,趴姿,側趴,側躺,蛙式","皆可",1,"白、米黃"],
+["af4ec0c3","紫色邱比特","經典","女寶","紫","側趴,側躺","皆可",1,""],
+["a7c4a7d0","粉色靜夢","節慶","女寶","粉紅","包裹","皆可",1,"白"],
+["654c4d2a","獨家配方","職業,主題","女寶","米色","包裹","皆可",1,"淺棕色"],
+["570106bd","紅運納福・新春寶貝","節慶","男寶女寶皆可","紅","包裹","皆可",1,"金、黃"],
+["80a8e3b7","紅綠冬眠・聖誕寶貝","節慶","男寶女寶皆可","紅","包裹","皆可",1,"綠、白"],
+["c4f1a9bd","暖陽盛開","可愛","男寶女寶皆可","米色","包裹","皆可",1,"橘"],
+["dc6031c2","紅花聖誕","節慶","女寶","紅","包裹","皆可",1,"綠"],
+["a6e17dc6","森林小蛇","生肖","男寶女寶皆可","綠","包裹","皆可",1,""],
+["a306fb04","紫色夢境","清新","女寶","紫","包裹","皆可",1,"白"],
+["c84703a7","夏綠地的網","夏綠地的網","女寶","藍","包裹","皆可",1,"綠"],
+["157b38a6","禮物","清新","女寶","白","包裹","皆可",1,"米白"],
+["0eb1e795","靜謐時光","清新","女寶","灰","包裹","皆可",1,"淺綠"],
+["d9500d34","田園鄉村野兔","童趣","男寶","綠","躺姿,趴姿,側趴,側躺","皆可",1,""],
+["af80c616","小熊維尼","主題,可愛,童趣","男寶女寶皆可","咖啡","躺姿,側趴,側躺","皆可",1,""],
+["36f76336","小王子","主題,潮帥","男寶","灰","躺姿,側趴","皆可",1,""],
+["47cce2b1","仿子宮","經典","男寶女寶皆可","白","躺姿","皆可",1,""],
+["a2b629e7","馬到平安","主題,馬年造型,牛仔","男寶","咖啡","躺姿,側趴,側躺","皆可",1,""],
+["00aa34fb","胡迪","經典,童趣,主題,潮帥,可愛","男寶","藍","躺姿,側趴,側躺","皆可",1,""],
+["0da179d0","熊抱哥","童趣,迪士尼,主題","男寶女寶皆可","藍","躺姿,側趴,側躺,趴姿","皆可",1,""],
+["b0f14db1","微醺BOY","童趣,潮帥,主題","男寶","米白","坐姿","皆可",1,""],
+["d0fd83d3","小魔女","日式,童趣,經典,主題,可愛","女寶","藍","趴姿","皆可",1,""],
+["dbdad7aa","麻將世家","經典,童趣,主題","女寶","白","坐姿,側躺","皆可",1,""],
+["6f84cbb3","寶讀書生","經典,童趣,中式,古風,主題","男寶","棕卡其","坐姿,側躺","皆可",1,""],
+["e2933894","綠地野兔","清新,裸身,主題","男寶女寶皆可","綠","趴姿,側趴,側躺","皆可",1,""],
+["0120880a","夜空飛行員","清新,童趣,職業","男寶","藍","包裹,趴姿","皆可",1,""],
+["65499bec","神士音樂家","童趣,職業,主題","男寶","米白","包裹","皆可",1,""],
+["42da361d","小畫家","童趣,職業,清新","男寶女寶皆可","米白","包裹","皆可",1,""],
+["891c3e47","綠地盎然","清新,可愛","男寶","綠","包裹","皆可",1,""],
+["766232a4","麵包師傅","童趣,職業,清新","男寶","米白","包裹","皆可",1,""],
+["3ac80dc5","棕色小熊","清新,童趣","男寶女寶皆可","咖啡","包裹,趴姿","皆可",1,""],
+["bf890498","小蜜蜂","童趣,主題","男寶女寶皆可","米白","包裹","皆可",1,""],
+["1db5c254","文青少年","清新,童趣","男寶","藍綠","包裹","皆可",1,""],
+["5eaa6536","花花少年","清新,童趣,典雅","男寶","白","包裹","皆可",1,""],
+["897c9499","沈靜夢鄉","清新,童趣","男寶女寶皆可","淺灰","包裹","皆可",1,""],
+["6c5d860c","小海盜","童趣,潮帥","男寶","咖啡","包裹","皆可",1,""],
+["0d11cf6d","飛行員","童趣,職業,潮帥","男寶","藍","側趴,側躺,趴姿,躺姿","皆可",1,""],
+["74d731a7","小小音樂家","經典,童趣,職業","男寶","米白","躺姿","皆可",1,""],
+["446a27d0","小畫家","童趣,職業","男寶","米白","坐姿","皆可",1,""],
+["9f981ee3","麵包師傅","清新,童趣,職業","男寶","米白","坐姿,側趴,側躺","皆可",1,""],
+["3a10baa2","棕色小兔","童趣,可愛","","咖啡","坐姿","皆可",1,""],
+["e2df1aba","向日葵音樂會","清新,童趣","男寶","咖啡","躺姿,側趴,側躺","皆可",1,""],
+["7e30eb50","睡衣派對","清新","男寶","藍綠","側趴,側躺,坐姿","皆可",1,""],
+["881e3a94","神氣清新","清新,可愛,童趣","男寶","白","側趴,坐姿","皆可",1,""],
+["e3058f09","沈睡星光","清新,童趣","","淺灰","側趴,側躺,躺姿","皆可",1,""],
+["12344de0","黑色籃球","經典,童趣","男寶","米白","躺姿,側趴,側躺","皆可",1,""],
+["d448320e","棒球少年","經典,童趣","男寶","米白","躺姿,側趴,側躺","皆可",1,""],
+["aacf4564","灌籃高手","經典,童趣,運動風","","米白","趴姿,側趴,側躺,躺姿","皆可",1,""],
+["bb804ea4","橘子公主","清新,可愛","女寶","橘","包裹,趴姿","皆可",1,""],
+["88f273aa","粉色仙女","清新,典雅","","粉紅","包裹,趴姿","皆可",1,""],
+["9c7c77ad","潮流小帥","經典,童趣,職業,潮帥","男寶","米白","躺姿,側趴,側躺","皆可",1,""],
+["18aa84ae","清新小黃","清新,童趣","男寶女寶皆可","黃","趴姿,側趴,包裹","皆可",2,""],
+["04ae463f","夢醒時分","清新,經典,典雅","男寶女寶皆可","藍","包裹","皆可",1,""],
+["64489725","紳士小帥","清新,童趣,潮帥","男寶","咖啡","包裹","皆可",1,""],
+["562663f7","灰色綠葉","清新,經典,童趣,溫馨","男寶女寶皆可","灰","包裹","皆可",1,""],
+["a4f6b13f","森林松鼠","清新,童趣,可愛,動物","男寶女寶皆可","米白","包裹","皆可",1,""],
+["ab206bf5","清晰夢幻","清新,可愛","男寶女寶皆可","白","包裹","皆可",1,""],
+["7670515f","紳士少年","清新,童趣,潮帥","男寶","米白","躺姿,坐姿","皆可",1,""],
+["c4222dd3","吉他小帥","清新,童趣,潮帥","","咖啡","坐姿","皆可",1,""],
+["5b0424a3","灰色潮流","清新,經典,童趣,紳士","男寶","灰","坐姿","皆可",1,""],
+["e414a97a","森林小兔","清新,經典,童趣,可愛,森林","男寶女寶皆可","米白","趴姿,側趴,包裹","皆可",1,""],
+["0bd25526","鄉村少年","清新,童趣","男寶女寶皆可","米白","躺姿,趴姿,側趴,側躺","皆可",1,""],
+["b59814fb","蘑菇森林","清新,童趣,森林","男寶","咖啡","躺姿","皆可",1,""],
+["1e29d9a6","紫夢花園","清新,森林","女寶","紫","包裹","皆可",1,""],
+["29b171c7","鬱金香花園","清新,可愛,溫馨","女寶","粉","包裹,躺姿","皆可",2,""],
+["42ac1d0a","空中飛人","經典,職業,簡約","男寶","藍","側躺,側趴,躺彎","皆可",2,""],
+["3da8a567","牧羊寶寶","童趣,可愛,簡約","男寶","藍","躺姿,側趴,側躺","皆可",1,""],
+["c971266a","野花與蝴蝶","經典,季節,森林","女寶","黃","躺姿","皆可",1,""],
+["8a071a4e","小香樂章","經典,小香風,歐洲復古風","女寶","棕卡其","坐姿","皆可",2,""],
+["eeab53c1","鬱金香仙子","清新,可愛,溫馨","女寶","粉","躺姿","皆可",1,""],
+["d7d4cb66","粉色邦尼夢境","清新,童趣,動物","女寶","粉","躺姿,側趴,側躺","皆可",1,""],
+["d2bd91c0","白羽夢鄉","經典,裸身","男寶女寶皆可","藍","趴姿,躺姿,側趴","皆可",2,""],
+["26562a22","春來福到","過年,清新,日式","男寶女寶皆可","米白","包裹","皆可",1,"紅"],
+["38b49d4d","酪梨幸運寶貝","清新,童趣,水果","男寶女寶皆可","綠","坐姿,躺姿","皆可",3,""],
+["914089bc","白色獨角獸","生肖,簡約,溫馨,馬年造型","女寶","粉白","躺姿,側躺","皆可",1,""],
+["42114a2a","摩卡兔寶","童趣,可愛,動物","男寶女寶皆可","棕卡其","包裹","皆可",1,""],
+["2f6a1927","花環初夢","典雅,枯枝,唯美","女寶","紫","包裹","皆可",1,""],
+["f172adf6","紫色仙子","清新,可愛","女寶","紫","躺姿,側趴,側躺","皆可",1,""],
+["863b6812","米色兔子","清新,童趣,森林","男寶女寶皆可","米白","包裹","皆可",1,""],
+["733fe38b","森林兔子","清新,童趣,森林","女寶","米白","包裹","皆可",1,""],
+["5055c512","花間粉色睡夢","清新,可愛","女寶","粉","包裹,坐姿","皆可",1,""],
+["e2bea385","破蛋日","經典,主題,生肖","男寶女寶皆可","淺綠","躺姿,側躺","皆可",1,""],
+["23b5a0d0","萬事如意金元寶","日式,節慶,過年","男寶女寶皆可","紅白","包裹","皆可",2,""],
+["d6b0c8e0","香甜睡夢","清新,小香風","女寶","米白","坐姿,手撐","皆可",1,""],
+["faa71f59","南瓜午覺","童趣,主題,溫馨","男寶女寶皆可","咖啡","躺姿","皆可",1,""],
+["22ec8e27","三隻小兔","童趣,主題,動物","男寶女寶皆可","咖啡","躺姿,躺彎","皆可",1,""],
+["82ab1b7a","波希米亞稻草","清新,典雅,簡約","女寶","米白","趴姿,側趴,側躺","皆可",3,""],
+["f6cf7ee9","花花照亮妳的美","經典","男寶女寶皆可","紫","躺姿","皆可",1,""],
+["0876da9f","幻藍田園","清新,花草,野餐","女寶","藍","躺姿,側躺","皆可",2,""],
+["59d8ca28","香噴噴小貴婦","經典,童趣,可愛","女寶","黑白","躺姿","皆可",2,""],
+["fdcbc1a9","向日葵公主","經典,童趣,可愛,森林","女寶","米白","躺姿,側趴,側躺","皆可",1,""],
+["3a37e81f","花花蝴蝶盪鞦韆","清新,經典,唯美","女寶","粉紅","躺姿","皆可",1,""],
+["f1e2c67c","沈睡的夢想","經典,可愛,溫馨","男寶女寶皆可","米白","躺姿,側趴,側躺","皆可",1,""],
+["3d2b5029","包租婆","清新,童趣","女寶","粉紅","躺姿","皆可",2,""],
+["1c73aaf9","森林小馬","清新,可愛,主題,生肖,動物","男寶女寶皆可","咖啡","躺姿,側趴,包裹","皆可",2,""],
+["0c16b3b8","小小馬力歐","清新,經典,童趣","男寶","米白","坐姿","皆可",1,""],
+["7ed66844","哈利波特奇幻冒險","清新,經典,童趣,職業,可愛,主題","男寶","咖啡","包裹","皆可",1,""],
+["1f218cf9","咖啡店員","清新,經典,童趣,職業,可愛,潮帥","男寶","米白","坐姿,躺彎","皆可",1,""],
+["8c44ffb0","暖暖花卉","經典,中式,溫馨","女寶","橘","包裹","皆可",1,"紅"],
+["19dde238","棉花糖野兔","經典,季節,動物","男寶女寶皆可","米白","側躺,躺姿","皆可",1,""],
+["41280196","氣質提琴手","經典,職業,典雅","女寶","咖啡","包裹","皆可",1,""],
+["ac47306e","夢遊仙境","經典,清新,居家","男寶女寶皆可","米色","躺姿,側躺","皆可",1,""],
+["50260867","再睡五分鐘","清新,經典,裸身","男寶女寶皆可","藍","趴姿","皆可",1,""],
+["dc31a2a0","芭雷舞初學者","清新,童趣,可愛","女寶","粉紅","坐姿","皆可",1,""],
+["56ce6ab1","粉色睡夢","經典,清新,裸身","女寶","粉色","側躺,側趴","皆可",1,""],
+["5c9094e4","來去打棒球嘍！","童趣,職業,可愛,潮帥","男寶","藍","躺姿,坐姿","皆可",2,""],
+["c31f9e12","小香風","童趣,可愛,潮帥","女寶","白","坐姿","皆可",1,"黑"],
+["eafe0190","花花包圍著我","經典,童趣","女寶","米白","包裹","皆可",1,""],
+["7fe86873","文青小兔","童趣","男寶女寶皆可","米白","躺姿","皆可",1,""],
+["133169a6","白雪公主","主題,可愛","女寶","米白","躺姿","皆可",1,""],
+["a4288d91","藍色睡夢","經典,童趣","女寶","藍","側躺","皆可",1,"白"],
+["5fb7bf0d","田園小馬","主題,可愛,生肖,馬年造型","男寶女寶皆可","棕卡其","包裹","皆可",1,""],
+["d9e84966","羊羊得意","清新,可愛,生肖","男寶","灰","坐姿","皆可",1,"白"],
+["ba6086e3","小兵歷險記","主題,可愛,卡通","","米白","躺姿","皆可",1,"黃"],
+["38bdc161","飛起來的熊","清新,經典,童趣","男寶女寶皆可","白","躺姿","皆可",1,""],
+["414a8dae","馬","生肖","男寶女寶皆可","咖啡","躺姿","皆可",1,""],
+["138129d5","藍色微笑","簡約,經典","男寶女寶皆可","藍","躺姿","皆可",1,""],
+["00af8986","寧靜小鎮","清新,典雅,簡約,森林","女寶","灰","包裹","皆可",1,""],
+["d4507540","灰姑娘童話","童趣,主題,唯美","女寶","灰","躺姿","皆可",1,""],
+["f6ad824d","奶油花嶼","清新,可愛,溫馨","女寶","橘","躺姿","皆可",1,"米白"],
+["cda31c4e","芋見小花仙","清新,唯美,花草","女寶","紫","坐姿","皆可",1,"白"],
+["2529dd92","楓","童趣,日式,可愛","男寶女寶皆可","咖啡","包裹","皆可",1,"淺棕色"],
+["14157042","夏日海灣","清新,童趣,主題","男寶","淺藍","坐姿","皆可",2,""],
+["6bc641fe","剛出爐的小籠包","童趣,職業","男寶女寶皆可","米白","包裹","皆可",2,"白"],
+["0aff7162","蒸蒸日上","童趣,職業","男寶女寶皆可","米色","躺姿,坐姿","皆可",1,""],
+["56b980b1","粽葉裡的甜夢","清新,節慶,主題,可愛,森林,季節","男寶女寶皆可","米白","包裹","皆可",2,"綠"],
+["cf0b9eb7","端午最神氣的「肉」粽","清新,節慶,中式,主題,可愛,森林,季節","男寶女寶皆可","綠","包裹","皆可",1,"米白"],
+["4f696b6d","手握好運，粽橫四海","清新,裸身,節慶,中式,主題,可愛,森林,季節","男寶女寶皆可","米白","躺姿","皆可",1,"綠"],
+["9b532dee","小王子的銀河漫遊","童趣,主題,可愛,溫馨","男寶","淺藍","趴姿","皆可",1,"橘、米白"],
+["1bdf649c","小騎士的星光灑落","經典,童趣,主題,可愛","男寶","深藍","躺姿,側躺","皆可",1,"金、黃"],
+["bafd86bf","馬德里不思議","清新,經典,生肖","男寶女寶皆可","米白","包裹","皆可",1,"淺棕色"],
+["2f69fb57","古風中秋寶寶","經典,節慶,中式,可愛","男寶","綠","坐姿","皆可",1,"米白"],
+["bbce26b3","月亮上的小羊朋友","清新,童趣,主題,可愛","男寶女寶皆可","藍","","皆可",1,""],
+["620fcc9b","國慶雙十齊同樂","經典,節慶,簡約","男寶女寶皆可","淺藍","躺姿,包裹","皆可",2,"紅"],
+["f2b2d13d","軟綿綿布丁狗","童趣,主題,可愛,卡通","男寶女寶皆可","米白","坐姿","皆可",1,"淺黃"],
+["e8c9a185","海灘渡假趣","裸身,童趣,主題,可愛","女寶","米色","躺姿,側趴,側躺","皆可",1,"淺綠"],
+["8b5daf7d","月光下的書生","中式,主題","男寶","深藍","","皆可",1,""],
+["fd36694b","小熊咖啡店","職業,主題,可愛,餅乾","男寶女寶皆可","棕卡其","坐姿","皆可",1,"咖啡色"],
+["0f30eef3","哈佛大學小學霸","童趣,職業,主題,可愛","男寶女寶皆可","棕卡其","坐姿","皆可",1,"米白"],
+["7c493d1c","夏日小公主","童趣,主題,可愛,季節","女寶","米色","躺姿,側躺","皆可",1,"藍"],
+["9a07a58c","高爾夫球童","童趣,職業,運動風","男寶女寶皆可","淺藍","坐姿","皆可",1,"白"],
+["1a8e63b2","Rocker寶寶","經典,主題,可愛,潮帥","男寶女寶皆可","藏青","坐姿","皆可",1,""],
+["ca90119e","咿哈！小小牛仔","職業,主題,可愛,生肖,馬年造型","男寶","棕卡其","坐姿","皆可",1,"咖啡色"],
+["32a37954","明亮小花童","清新,可愛,花草","女寶","淺黃","坐姿","皆可",1,"白"],
+["0e735fef","渡假輕鬆遊","童趣,主題,水果","男寶","藍綠","坐姿","皆可",1,"黃"],
+["f82031a0","簡約小酷寶","清新,職業,乾淨","男寶女寶皆可","黑白","躺姿","皆可",1,""],
+["0786f3b5","粉色睡夢","清新,經典","女寶","粉紅","包裹","皆可",1,""],
+["738c0870","大吉大利小橘子","童趣,可愛,水果","男寶女寶皆可","米白","包裹","皆可",1,"橘"],
+["92526487","小恐龍","清新,裸身,可愛,動物","男寶","藍綠","躺姿,趴姿","皆可",1,""],
+["5a377f40","萬聖節小魔仙","節慶,主題,可愛,枯枝","男寶女寶皆可","米色","趴姿,側躺,包裹","皆可",1,"橘、米白"],
+["18de7eb7","萬聖節魔法學院🪄","節慶,童趣,主題,可愛,卡通","男寶女寶皆可","棕卡其","坐姿","皆可",1,"咖啡色"],
+["78bd17f6","米色小公主","經典,主題,可愛,典雅","女寶","米色","坐姿","皆可",1,"米白"],
+["9ef087dc","睡夢中的搖籃鞦韆","清新,經典,簡約,花草","男寶女寶皆可","藍","躺彎","皆可",1,"淺藍"],
+["cb0b1496","小小潛水員","職業,主題,可愛,動物","男寶女寶皆可","藍","躺姿,側趴","皆可",2,""]
+];
+const SWATCH = {紅:'#C9796B',橘:'#D9A06F',黃:'#E3C77A',綠:'#7F9C7A',藍:'#7E9BB8',紫:'#A491B5',咖啡:'#9A7B66',
+  白:'#E9E3DC',米白:'#E8DCC9',淺紅:'#E6B3A9',淺橘:'#EBC6A5',淺黃:'#EEDDA9',淺綠:'#BFD1B6',淺藍:'#B9CCDC',
+  淺紫:'#CEC2DA',淺咖:'#C9B29E',灰:'#A8A39F',淺灰:'#CFCBC7',黑:'#4A4543',深藍:'#4E6380',粉:'#E8BDBD'};
+function demoImg(color){
+  const c = SWATCH[color] || '#D9CFC5';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><defs><radialGradient id="g" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="400" height="500" fill="${c}"/><rect width="400" height="500" fill="url(#g)"/><ellipse cx="200" cy="270" rx="92" ry="62" fill="#fff" fill-opacity=".35"/><circle cx="150" cy="250" r="34" fill="#fff" fill-opacity=".45"/></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+const demoData = () => ({ demo:true, maxPick:MAX_PICK,
+  styles: DEMO.map(r => ({ id:r[0], store:STORE, name:r[1], color:r[4], img:[demoImg(r[4])] })) });
+
+/* ===== 工具 ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = {
+  get(k){ try{ return JSON.parse(localStorage.getItem('sd_'+k) || 'null') }catch(e){ return null } },
+  set(k,v){ try{ localStorage.setItem('sd_'+k, JSON.stringify(v)) }catch(e){} }
+};
+const thumb = s => s.img[0].startsWith('data:') ? s.img[0] : `img/${s.img[0]}_s.jpg`;
+const tint = s => SWATCH[s.color] ? SWATCH[s.color] + '55' : '#efe7df';
+const fmtDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); if (!m) return d || '';
+  const w = '日一二三四五六'[new Date(+m[1], m[2]-1, +m[3]).getDay()]; return `${+m[2]}/${+m[3]}（${w}）`; };
+const normPhone = p => String(p || '').replace(/\D/g, '').replace(/^886/, '0');
+const phoneOk = p => /^09\d{8}$/.test(p) || /^0[2-8]\d{7,8}$/.test(p);
+const fmtPhone = p => /^09\d{8}$/.test(p) ? p.replace(/(\d{4})(\d{3})(\d{3})/, '$1-$2-$3') : p;
+const placeText = c => c.center;
+let tt;
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2000); }
+function show(v){ $('#toast').classList.remove('show'); ['vStart','vPick','vDone'].forEach(id => $('#'+id).hidden = id !== v); window.scrollTo(0, 0); }
+
+const S = { all:[], byId:{}, maxPick:MAX_PICK, list:[], cust: ls.get('cust') || {}, loaded:false, taken:new Set() };
+
+/* ===== 資料：背景先載（客戶填資料時就在下載），有快取立即可用 ===== */
+async function load(){
+  const cached = ls.get('data_'+STORE);
+  if (cached) init(cached);
+  try{
+    const r = await fetch(DATA_URL, {cache:'no-cache'});
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    if (!cached || cached.updated !== d.updated){ ls.set('data_'+STORE, d); init(d); }
+  }catch(e){
+    if (cached) return;
+    if (!SUBMIT_URL){ init(demoData()); $('#demoBar').hidden = false; Demo.save(Demo.all()); return; }
+    S.failed = true;
+    if (!$('#vPick').hidden) renderGrid();
+  }
+}
+function init(d){
+  S.loaded = true; S.failed = false; S.maxPick = d.maxPick || MAX_PICK;
+  S.all = d.styles.filter(s => s.store === STORE && s.img && s.img.length);
+  S.byId = {}; S.all.forEach(s => S.byId[s.id] = s);
+  S.list = S.list.filter(id => S.byId[id]);
+  /* 預先解碼前幾張縮圖，進到選圖畫面時直接出現 */
+  S.all.slice(0, EAGER).forEach(s => { const i = new Image(); i.src = thumb(s); });
+  if (!$('#vPick').hidden){ renderGrid(); renderTray(); }
+}
+
+/* ===== 示範用後端：規則與 Sync.gs 完全相同，紀錄存在本機 ===== */
+const normCenter = x => String(x || '').replace(/[\s　]/g, '').toLowerCase()
+  .replace(/(產後護理之家|產後護理中心|產後護理機構|產後護理|月子中心|月子會所|護理之家)$/, '');
+const placeKey = c => c.place === '月子中心' ? 'C:' + normCenter(c.center) : c.place === '台北棚' ? 'S' : 'H:' + c.phone;
+const custKey = c => c.phone + '_' + String(c.date).replace(/\D/g, '');
+const Demo = {
+  all(){ return ls.get('demo_bk') || []; },
+  save(a){ ls.set('demo_bk', a); $('#demoN').textContent = a.filter(b => !b.old).length; },
+  taken(c){
+    const pk = placeKey(c), me = custKey(c), set = new Set();
+    this.all().forEach(b => { if (!b.old && b.date === c.date && b.k !== me && b.p !== pk) b.ids.forEach(id => set.add(id)); });
+    return [...set];
+  },
+  submit(item){
+    const a = this.all();
+    if (a.some(b => b.no === item.no)) return { ok:true, dup:true };
+    const ids = item.picks.map(p => p.id), taken = this.taken(item);
+    const conflict = ids.filter(id => taken.includes(id));
+    if (conflict.length) return { ok:false, conflict, taken, error:'有造型剛被其他客人選走' };
+    const k = custKey(item);
+    a.forEach(b => { if (b.k === k) b.old = true; });   // 同一客人改單 → 舊單作廢
+    a.push({ no:item.no, k, p:placeKey(item), date:item.date, ids });
+    this.save(a);
+    return { ok:true, no:item.no };
+  }
+};
+$('#demoClear').addEventListener('click', () => { Demo.save([]); toast('已清除示範紀錄'); });
+
+/* ===== 造型檔期：同日其他地點已選走的造型，不顯示 ===== */
+function readCust(){
+  const c = { name: fStart.name.value.trim(), phone: normPhone(fStart.phone.value), date: fStart.date.value,
+              place: PLACE, center: fStart.center.value.trim() };
+  return c;
+}
+const availKey = c => [c.date, c.place, c.center, c.phone].join('|');
+function fetchTaken(c){
+  if (!SUBMIT_URL) return new Promise(r => setTimeout(() => r(Demo.taken(c)), 250));
+  const q = new URLSearchParams({ action:'taken', date:c.date, place:c.place, center:c.center, phone:c.phone });
+  return fetch(SUBMIT_URL + '?' + q).then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error); return j.taken || []; });
+}
+/* 客戶一填好日期＋地點＋電話就先在背景查，按確認時通常已經查好 */
+let preT;
+function prefetch(){
+  clearTimeout(preT);
+  preT = setTimeout(() => {
+    const c = readCust();
+    if (!c.date || !phoneOk(c.phone) || !c.center) return;
+    const k = availKey(c);
+    if (S.availK === k) return;
+    S.availK = k; S.availP = fetchTaken(c); S.availP.catch(() => { if (S.availK === k) S.availK = null; });
+  }, 400);
+}
+function withTimeout(p, ms){ return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]); }
+
+/* ===== 步驟一：拍攝資料 ===== */
+const fStart = $('#fStart');
+function markBad(f, bad){ const el = fStart.querySelector(`[data-f="${f}"]`); if (el) el.classList.toggle('bad', bad); }
+fStart.addEventListener('input', e => { if (e.target.name) markBad(e.target.name, false); $('#eStart').textContent = ''; prefetch(); });
+/* 帶入上次填的資料 */
+/* 不自動帶入（同一支手機可能換人用）；有上次資料時提供「帶入」 */
+/* 網址加 ?reset 或 #reset：清除這台裝置上的上次資料、待送佇列與示範紀錄 */
+function hardReset(){
+  ['cust','queue','demo_bk'].forEach(k => ls.set(k, null));
+  S.cust = {}; S.list = []; fStart.reset(); S.availK = null;
+  if (!SUBMIT_URL) Demo.save([]);
+  showPrev(); show('vStart'); toast('已重設，可以開始新的客戶');
+  try{ history.replaceState(null, '', location.pathname + location.search.replace(/[?&]reset\b[^&]*/, '')); }catch(e){}
+}
+const wantReset = () => new URLSearchParams(location.search).has('reset') || location.hash === '#reset';
+window.addEventListener('hashchange', () => { if (location.hash === '#reset') hardReset(); });
+function showPrev(){
+  const c = S.cust;
+  $('#prev').hidden = !(c && c.name && c.phone);
+  if (!$('#prev').hidden) $('#prevTxt').textContent = `上次填寫：${c.name}・${fmtDate(c.date)}`;
+}
+showPrev();
+if (wantReset()) setTimeout(hardReset, 0);
+$('#usePrev').addEventListener('click', () => {
+  const c = S.cust;
+  fStart.name.value = c.name || ''; fStart.phone.value = fmtPhone(c.phone || '');
+  fStart.date.value = c.date || ''; fStart.center.value = c.center || '';
+  $('#prev').hidden = true; prefetch();
+});
+$('#dropPrev').addEventListener('click', () => { $('#prev').hidden = true; });
+
+fStart.addEventListener('submit', async e => {
+  e.preventDefault();
+  const c = readCust();
+  const miss = [];
+  if (!c.name) miss.push(['name','客戶姓名']);
+  if (!c.phone) miss.push(['phone','聯絡電話']);
+  else if (!phoneOk(c.phone)) miss.push(['phone','正確的聯絡電話（手機 09 開頭 10 碼，或市話含區碼）']);
+  if (!c.date) miss.push(['date','拍攝日期']);
+  if (!c.center) miss.push(['center','月子中心']);
+  ['name','phone','date','center'].forEach(f => markBad(f, miss.some(m => m[0] === f)));
+  if (miss.length){
+    $('#eStart').textContent = '請填寫：' + miss.map(m => m[1]).join('、');
+    const first = fStart.querySelector(`[name="${miss[0][0]}"]`); if (first) first.focus();
+    return;
+  }
+  S.cust = c; ls.set('cust', c);
+  const btn = fStart.querySelector('.btn'), label = btn.textContent;
+  btn.disabled = true; btn.textContent = '確認造型檔期中…';
+  const k = availKey(c);
+  if (S.availK !== k){ S.availK = k; S.availP = fetchTaken(c); }
+  try{ S.taken = new Set(await withTimeout(S.availP, 8000)); S.unverified = false; }
+  catch(err){ S.availK = null; S.taken = new Set(); S.unverified = true; }   // 查不到就先全部顯示，送出時後端會再把關
+  btn.disabled = false; btn.textContent = label;
+  S.list = S.list.filter(id => !S.taken.has(id));
+  $('#notice').hidden = true;
+  goPick();
+});
+function goPick(){
+  $('#infoTxt').innerHTML = `<b>${esc(S.cust.name)}</b>${esc(fmtDate(S.cust.date))}・${esc(placeText(S.cust))}`;
+  show('vPick'); renderGrid(); renderTray();
+}
+$('#editInfo').addEventListener('click', () => show('vStart'));
+
+/* ===== 步驟二：縮圖點選 ===== */
+const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+function renderGrid(){
+  const g = $('#grid');
+  if (!S.loaded){
+    $('#count').textContent = '';
+    g.innerHTML = S.failed
+      ? `<div class="empty"><div class="big">造型載入失敗</div>請檢查網路後重新整理<br><br><button class="btn ghost" onclick="location.reload()">重新整理</button></div>`
+      : Array.from({length:9}, () => '<div class="skel"></div>').join('');
+    return;
+  }
+  const list = S.all.filter(s => !S.taken.has(s.id));
+  if (!list.length){ $('#count').textContent = ''; g.innerHTML = `<div class="empty"><div class="big">${S.all.length ? '這天的造型已被選完' : esc(STORE) + '造型整理中'}</div>請洽詢您的專屬業務</div>`; return; }
+  $('#count').textContent = `共 ${list.length} 個造型可選`;
+  g.innerHTML = list.map((s, k) => `<div class="card" data-id="${esc(s.id)}" role="button" tabindex="0" aria-pressed="false" aria-label="${esc(s.name)}">
+      <div class="ph" style="background:${tint(s)}"><img src="${esc(thumb(s))}" alt="" width="480" height="600" decoding="async" ${k < EAGER ? 'fetchpriority="high"' : 'loading="lazy"'} onload="this.classList.add('ld')" onerror="this.classList.add('ld');this.style.visibility='hidden'"></div>
+      <span class="pick">${plus}</span><span class="uid">${esc(s.id)}</span></div>`).join('');
+  syncCards();
+}
+/* 只更新狀態，不重畫 → 不閃 */
+function syncCards(){
+  const full = S.list.length >= S.maxPick;
+  document.querySelectorAll('#grid .card').forEach(c => {
+    const i = S.list.indexOf(c.dataset.id);
+    c.classList.toggle('sel', i >= 0); c.classList.toggle('dim', full && i < 0);
+    c.setAttribute('aria-pressed', i >= 0);
+    c.querySelector('.pick').innerHTML = i >= 0 ? i + 1 : plus;
+  });
+}
+function toggle(id){
+  const i = S.list.indexOf(id);
+  if (i >= 0) S.list.splice(i, 1);
+  else {
+    if (S.list.length >= S.maxPick){ toast(`已選滿 ${S.maxPick} 個，請先取消一個`); return; }
+    S.list.push(id);
+  }
+  if (navigator.vibrate) try{ navigator.vibrate(8) }catch(e){}
+  syncCards(); renderTray();
+}
+const grid = $('#grid');
+grid.addEventListener('click', e => { const c = e.target.closest('.card'); if (c) toggle(c.dataset.id); });
+grid.addEventListener('keydown', e => { const c = e.target.closest('.card');
+  if (c && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); toggle(c.dataset.id); } });
+function renderTray(){
+  let h = '';
+  for (let i = 0; i < S.maxPick; i++){
+    const s = S.byId[S.list[i]];
+    h += s ? `<div class="slot f" data-rm="${esc(s.id)}" style="background:${tint(s)}"><img src="${esc(thumb(s))}" alt=""><span class="n">${i+1}</span><span class="x">×</span></div>`
+           : `<div class="slot">${i+1}</div>`;
+  }
+  $('#slots').innerHTML = h;
+  const n = S.list.length, left = S.maxPick - n;
+  $('#trayTxt').innerHTML = `<b>已選 ${n} / ${S.maxPick}</b><br>${!n ? '請至少選 1 個' : left ? `還可再選 ${left} 個` : '已選滿，請按確認送出'}`;
+  $('#sendBtn').disabled = n === 0;
+}
+$('#slots').addEventListener('click', e => { const r = e.target.closest('[data-rm]'); if (r) toggle(r.dataset.rm); });
+
+/* ===== 步驟三：確認送出 → 系統回覆 ===== */
+function newNo(){
+  const d = new Date(), p = n => String(n).padStart(2,'0');
+  const r = Math.random().toString(36).slice(2,6).toUpperCase().padEnd(4,'0');
+  return `SD${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${r}`;
+}
+$('#sendBtn').addEventListener('click', () => {
+  if (!S.list.length) return;
+  const item = { action:'submit', v:VERSION, no:newNo(), store:STORE,
+    name:S.cust.name, phone:S.cust.phone, date:S.cust.date, place:S.cust.place, center:S.cust.center,
+    picks:S.list.map(id => ({ id, name:S.byId[id].name })) };
+  const q = ls.get('queue') || []; q.push(item); ls.set('queue', q);
+  renderDone(item, 'wait');
+  show('vDone');
+  S.list = [];
+  flush();
+});
+function renderDone(item, st, err){
+  const head = {
+    wait: ['<div class="spin"></div>', '傳送中…', '請稍候，正在送出您的選擇'],
+    ok:   ['<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', '已送出', '我們已收到您選擇的造型，<br>將依順位為寶寶準備，謝謝您！'],
+    net:  ['<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>', '尚未送出', '網路不穩定，恢復連線後會自動送出，<br>請不要關閉此頁面'],
+    bad:  ['<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>', '送出失敗', esc(err || '') + '<br>請截圖此畫面並告知您的專屬業務']
+  }[st];
+  $('#done').className = 'done ' + st;
+  $('#done').dataset.no = item.no;
+  $('#done').innerHTML = `
+    <div class="ic">${head[0]}</div>
+    <h2>${head[1]}</h2>
+    <div class="msg">${head[2]}</div>
+    <div class="sum">
+      <dl>
+        <dt>客戶姓名</dt><dd>${esc(item.name)}</dd>
+        <dt>聯絡電話</dt><dd>${esc(fmtPhone(item.phone))}</dd>
+        <dt>拍攝日期</dt><dd>${esc(fmtDate(item.date))}</dd>
+        <dt>月子中心</dt><dd>${esc(placeText(item))}</dd>
+      </dl>
+      <div class="picked">${item.picks.map((p, i) => { const s = S.byId[p.id];
+        return `<div class="p">${s ? `<img src="${esc(thumb(s))}" alt="" style="background:${tint(s)}">` : ''}<span class="o">第${i+1}順位</span><span class="uid">${esc(p.id)}</span></div>`; }).join('')}</div>
+    </div>
+    <div class="no">單號 ${esc(item.no)}</div>
+    ${st === 'ok' && !SUBMIT_URL ? '<button class="btn ghost block" id="nextCust" style="margin-top:18px">模擬下一位客戶</button>' : ''}`;
+  const nb = $('#nextCust');
+  if (nb) nb.onclick = () => { fStart.reset(); S.availK = null; showPrev(); show('vStart'); };
+}
+let flushing = false;
+async function flush(){
+  if (flushing) return; flushing = true;
+  try{
+    for (const item of (ls.get('queue') || []).slice()){
+      const onScreen = () => $('#done').dataset.no === item.no && !$('#vDone').hidden;
+      let res;
+      try{
+        if (!SUBMIT_URL){ await new Promise(r => setTimeout(r, 600)); res = Demo.submit(item); }
+        else {
+          const r = await fetch(SUBMIT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(item)});
+          res = await r.json();
+        }
+      }catch(ex){ if (onScreen()) renderDone(item, 'net'); break; }
+      ls.set('queue', (ls.get('queue') || []).filter(x => x.no !== item.no));
+      if (res.conflict){                       // 送出前一刻被別人選走 → 回到選圖，移除那幾個
+        if (onScreen()) backToPick(item, res);
+        else toast('先前的選擇有造型已被選走，請重新挑選');
+        continue;
+      }
+      if (onScreen()) renderDone(item, res.ok ? 'ok' : 'bad', res.error);
+      else if (res.ok) toast('先前的選擇已成功送出');
+    }
+  } finally { flushing = false; }
+}
+function backToPick(item, res){
+  (res.taken || res.conflict).forEach(id => S.taken.add(id));
+  S.list = item.picks.map(p => p.id).filter(id => !S.taken.has(id) && S.byId[id]);
+  const n = item.picks.length - S.list.length;
+  show('vPick'); renderGrid(); renderTray();
+  $('#notice').textContent = `抱歉，您選的造型中有 ${n} 個剛被其他客人選走，已幫您移除，可再補選後重新送出。`;
+  $('#notice').hidden = false;
+}
+window.addEventListener('online', flush);
+setInterval(() => { if ((ls.get('queue') || []).length) flush(); }, 15000);
+
+load();
+flush();
+}
+</script>
+</body>
+</html>
