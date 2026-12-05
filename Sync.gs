@@ -1,6 +1,6 @@
 /**
  * 小日子寫真館｜新生兒造型選擇系統 — 資料提供＋收單 (獨立 Apps Script 專案)
- * 版本 v4.2.0
+ * 版本 v4.3.0
  *
  * ★ 不會修改「新生兒造型資料庫」：
  *   - 獨立專案，不綁在原試算表；權限只有 spreadsheets.readonly / drive.readonly
@@ -15,7 +15,7 @@
  */
 
 const CFG = {
-  VERSION: '4.2.0',
+  VERSION: '4.3.0',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
@@ -25,11 +25,12 @@ const CFG = {
   MAX_PICK: 3,                // 最多選幾個（至少 1 個）
   SMALL: 480,                 // 縮圖最長邊
   THUMBS_PER_CALL: 15,        // 每次最多回傳幾張縮圖
-  RECORD_PREFIX: '新生兒造型選擇紀錄_',   // 每家店一份：新生兒造型選擇紀錄_台北店 …
+  RECORD_TITLE: '新生兒造型選擇紀錄（三店）',   // 三家店共用一份，用「門市」欄區分
+  SITE: 'https://xemepark.github.io/smallday-style/',   // 縮圖網址（給紀錄表顯示造型圖）
   PLACES: ['月子中心', '家中', '台北棚'],
   // 識別碼 = 電話_拍攝日期（同一客戶同一拍攝日視為同一筆；重送時舊筆標為「已被新單取代」）
   RECORD_HEAD: ['單號', '送出時間', '門市', '識別碼', '客戶姓名', '聯絡電話', '拍攝日期', '拍攝地點',
-                '月子中心名稱', '第1順位', '第2順位', '第3順位', '處理狀態', '造型編號'],
+                '月子中心名稱', '造型1', '造型2', '造型3', '處理狀態', '造型編號', '造型圖1', '造型圖2', '造型圖3'],
   SUPERSEDED: '已被新單取代'
 };
 const IMG_COLS = ['圖例一', '圖例二', '圖例三', '圖例四', '圖例五',
@@ -40,10 +41,8 @@ const P = () => PropertiesService.getScriptProperties();
 
 function setup() {
   exportAll_(true);
-  CFG.STORES.forEach(st => {
-    Logger.log(st + ' 紀錄表：https://docs.google.com/spreadsheets/d/' + recordId_(st) +
-               '　造型：' + exportData_(false, st).styles.length + ' 個');
-  });
+  Logger.log('紀錄表（三店共用）：https://docs.google.com/spreadsheets/d/' + recordId_());
+  CFG.STORES.forEach(st => Logger.log(st + ' 造型：' + exportData_(false, st).styles.length + ' 個'));
 }
 
 const storeOf_ = s => (CFG.STORES.indexOf(String(s || '')) >= 0 ? String(s) : CFG.DEFAULT_STORE);
@@ -200,11 +199,13 @@ function placeKey_(place, center, phone) {
   return 'H:' + phone;
 }
 /** 某拍攝日的有效預約（排除已被取代、取消） */
-function bookingsFromRows_(rows, date) {
+function bookingsFromRows_(rows, date, store) {
   const d = String(date).replace(/\D/g, '');
+  const st0 = storeOf_(store);
   const out = [];
   rows.forEach((r, i) => {
     if (!i) return;
+    if (String(r[2] || '') !== st0) return;          // 只看同一家店
     const st = String(r[12] || '');
     if (st === CFG.SUPERSEDED || st.indexOf('取消') === 0) return;
     if (String(r[6] || '').replace(/\D/g, '') !== d) return;
@@ -218,8 +219,8 @@ function bookingsFor_(store, date) {
   const cache = CacheService.getScriptCache(), ck = bkKey_(store, date);
   const hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
-  const rows = sheetsApi_('get', recordId_(store), '/values/A:N').values || [];
-  const list = bookingsFromRows_(rows, date);
+  const rows = sheetsApi_('get', recordId_(store), '/values/A:Q').values || [];
+  const list = bookingsFromRows_(rows, date, store);
   try { cache.put(ck, JSON.stringify(list), 300); } catch (err) {}
   return list;
 }
@@ -263,11 +264,11 @@ function doPost(e) {
     try {
       const sid = recordId_(store);
       const key = custKey_(phone, date);
-      const rows = sheetsApi_('get', sid, '/values/A:N').values || [];
+      const rows = sheetsApi_('get', sid, '/values/A:Q').values || [];
       if (rows.some(r => r[0] === no)) return json_({ ok: true, no: no, dup: true }); // 網路重送，不重複記
       // 檔期檢查：同日其他地點已選走的造型
       const ids = picks.map(p => String(p.id || '').replace(/[^\w-]/g, '').slice(0, 12));
-      const taken = takenIds_(bookingsFromRows_(rows, date), placeKey_(place, center, phone), key);
+      const taken = takenIds_(bookingsFromRows_(rows, date, store), placeKey_(place, center, phone), key);
       const conflict = ids.filter(id => taken.indexOf(id) >= 0);
       if (conflict.length) {
         CacheService.getScriptCache().remove(bkKey_(store, date));
@@ -276,13 +277,14 @@ function doPost(e) {
       // 同一識別碼的舊單 → 標記為已被取代（保留歷史）
       const stale = [];
       rows.forEach((r, i) => {
-        if (i > 0 && r[3] === key && r[12] !== CFG.SUPERSEDED) stale.push({ range: 'M' + (i + 1), values: [[CFG.SUPERSEDED]] });
+        if (i > 0 && r[2] === store && r[3] === key && r[12] !== CFG.SUPERSEDED) stale.push({ range: 'M' + (i + 1), values: [[CFG.SUPERSEDED]] });
       });
       if (stale.length) sheetsApi_('post', sid, '/values:batchUpdate', { valueInputOption: 'RAW', data: stale });
       const now = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss');
       sheetsApi_('post', sid, '/values/A1:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS', {
         values: [[no, now, store, "'" + key, name, "'" + phone, "'" + date.replace(/-/g, '/'), place, center,
-          picks[0] ? label(picks[0]) : '', picks[1] ? label(picks[1]) : '', picks[2] ? label(picks[2]) : '', stale.length ? '未處理（修改）' : '未處理', ids.join(',')]]
+          picks[0] ? label(picks[0]) : '', picks[1] ? label(picks[1]) : '', picks[2] ? label(picks[2]) : '', stale.length ? '未處理（修改）' : '未處理', ids.join(','),
+          imageF_(ids[0]), imageF_(ids[1]), imageF_(ids[2])]]
       });
       CacheService.getScriptCache().remove(bkKey_(store, date));
     } finally {
@@ -294,24 +296,70 @@ function doPost(e) {
   }
 }
 
-/** 紀錄表：用 Sheets API 建立/寫入（drive.file 權限只碰得到這份自己建立的檔案） */
-function recordId_(store) {
-  const st = storeOf_(store);
-  const prop = st === CFG.DEFAULT_STORE ? 'RECORD_ID' : 'RECORD_ID_' + st;   // 台北店沿用原本那份
-  const id = P().getProperty(prop);
+/** 紀錄表（三家店共用一份）：用 Sheets API 建立/寫入（drive.file 只碰得到自己建立的檔案） */
+function recordId_() {
+  const id = P().getProperty('RECORD_ID');
   if (id) return id;
   const ss = UrlFetchApp.fetch('https://sheets.googleapis.com/v4/spreadsheets', {
     method: 'post', contentType: 'application/json',
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
     payload: JSON.stringify({
-      properties: { title: CFG.RECORD_PREFIX + st, timeZone: 'Asia/Taipei', locale: 'zh_TW' },
+      properties: { title: CFG.RECORD_TITLE, timeZone: 'Asia/Taipei', locale: 'zh_TW' },
       sheets: [{ properties: { title: '客戶選擇', gridProperties: { frozenRowCount: 1 } } }]
     })
   });
   const newId = JSON.parse(ss.getContentText()).spreadsheetId;
-  P().setProperty(prop, newId);
+  P().setProperty('RECORD_ID', newId);
   sheetsApi_('post', newId, '/values/A1:append?valueInputOption=RAW', { values: [CFG.RECORD_HEAD] });
+  formatRecord_(newId);
   return newId;
+}
+
+/** 造型編號 → 紀錄表裡顯示縮圖的公式 */
+function imageF_(id) {
+  if (!id) return '';
+  if (!imageF_.map) {
+    imageF_.map = {};
+    exportAll_().styles.forEach(s => { if (s.img && s.img[0]) imageF_.map[s.id] = s.img[0]; });
+  }
+  const fid = imageF_.map[id];
+  return fid ? '=IMAGE("' + CFG.SITE + 'img/' + fid + '_s.jpg")' : '';
+}
+
+/** 紀錄表版面：改名、表頭、凍結、篩選、圖片欄寬與列高 */
+function formatRecord_(sid) {
+  const meta = sheetsApi_('get', sid, '?fields=sheets.properties');
+  const p = meta.sheets[0].properties, gid = p.sheetId, rows = p.gridProperties.rowCount;
+  const req = [
+    { updateSpreadsheetProperties: { properties: { title: CFG.RECORD_TITLE }, fields: 'title' } },
+    { updateSheetProperties: { properties: { sheetId: gid, gridProperties: { frozenRowCount: 1 } }, fields: 'gridProperties.frozenRowCount' } }
+  ];
+  if (p.gridProperties.columnCount < 17) req.push({ appendDimension: { sheetId: gid, dimension: 'COLUMNS', length: 17 - p.gridProperties.columnCount } });
+  req.push(
+    { updateDimensionProperties: { range: { sheetId: gid, dimension: 'ROWS', startIndex: 1, endIndex: rows },
+                                   properties: { pixelSize: 120 }, fields: 'pixelSize' } },
+    { updateDimensionProperties: { range: { sheetId: gid, dimension: 'COLUMNS', startIndex: 14, endIndex: 17 },
+                                   properties: { pixelSize: 100 }, fields: 'pixelSize' } },
+    { clearBasicFilter: { sheetId: gid } },
+    { setBasicFilter: { filter: { range: { sheetId: gid, startRowIndex: 0, startColumnIndex: 0, endColumnIndex: 17 } } } }
+  );
+  sheetsApi_('post', sid, ':batchUpdate', { requests: req });
+}
+
+/** 一次性：把現有紀錄表改成三店共用格式，並替舊資料補上造型圖（在編輯器手動執行一次） */
+function migrate() {
+  const sid = recordId_();
+  formatRecord_(sid);
+  sheetsApi_('put', sid, '/values/A1:Q1?valueInputOption=RAW', { values: [CFG.RECORD_HEAD] });
+  const rows = sheetsApi_('get', sid, '/values/A:Q').values || [];
+  const data = [];
+  rows.forEach((r, i) => {
+    if (!i) return;
+    const ids = String(r[13] || '').split(',').filter(Boolean);
+    data.push({ range: 'O' + (i + 1) + ':Q' + (i + 1), values: [[imageF_(ids[0]), imageF_(ids[1]), imageF_(ids[2])]] });
+  });
+  if (data.length) sheetsApi_('post', sid, '/values:batchUpdate', { valueInputOption: 'USER_ENTERED', data: data });
+  Logger.log('完成：https://docs.google.com/spreadsheets/d/' + sid + '　補圖 ' + data.length + ' 筆');
 }
 
 function sheetsApi_(method, id, path, payload) {
