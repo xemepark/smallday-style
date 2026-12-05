@@ -1,5 +1,5 @@
-"""小日子寫真館｜新生兒造型選擇 — GitHub Actions 同步腳本 v4.0.0
-從 Apps Script 取得台北店造型清單與縮圖，存成 data/styles.json 與 img/*.jpg。
+"""小日子寫真館｜新生兒造型選擇 — GitHub Actions 同步腳本 v4.1.0
+從 Apps Script 取得台北店造型清單與縮圖，存成 data/styles.json 與 img/*.jpg，並產生裁成 4:5 的小 WebP（img/*_t.webp）給前台快速顯示。
 不需要任何 token：Apps Script 網址是公開的唯讀資料端點。
 """
 import base64, json, os, pathlib, sys, time, urllib.parse, urllib.request
@@ -27,6 +27,60 @@ def call(**q):
     raise SystemExit('Apps Script 連線失敗')
 
 
+def ensure_pillow():
+    """GitHub 的主機預設沒有 Pillow，第一次用時自動安裝"""
+    try:
+        import PIL  # noqa: F401
+        return True
+    except ImportError:
+        pass
+    import importlib, site, subprocess
+    for extra in ([], ['--user'], ['--user', '--break-system-packages']):
+        r = subprocess.run([sys.executable, '-m', 'pip', 'install', '--quiet', *extra, 'pillow'])
+        if r.returncode == 0:
+            break
+    try:
+        site.addsitedir(site.getusersitepackages())
+    except Exception:  # noqa: BLE001
+        pass
+    importlib.invalidate_caches()
+    try:
+        import PIL  # noqa: F401
+        return True
+    except ImportError:
+        print('Pillow 安裝失敗，先用 JPG', file=sys.stderr)
+        return False
+
+
+PIL_OK = None
+
+
+def make_webp(f):
+    """把縮圖裁成卡片比例 4:5、最寬 360px 的 WebP（約 5–15KB）"""
+    src, dst = IMG / f'{f}_s.jpg', IMG / f'{f}_t.webp'
+    if dst.exists():
+        return True
+    if not src.exists():
+        return False
+    global PIL_OK
+    if PIL_OK is None:
+        PIL_OK = ensure_pillow()
+    if not PIL_OK:
+        return False
+    try:
+        from PIL import Image, ImageOps
+        im = Image.open(src).convert('RGB')
+        w, h = im.size
+        cw, ch = (w, round(w * 5 / 4)) if w * 5 <= h * 4 else (round(h * 4 / 5), h)
+        k = min(1, 360 / cw)
+        im = ImageOps.fit(im, (max(1, round(cw * k)), max(1, round(ch * k))), Image.LANCZOS)
+        im.save(dst, 'WEBP', quality=72, method=6)
+        return True
+    except Exception as e:  # noqa: BLE001
+        print('webp 失敗', f, e, file=sys.stderr)
+        return False
+
+
 def main():
     t0 = time.time()
     IMG.mkdir(exist_ok=True)
@@ -48,6 +102,8 @@ def main():
     for s in d['styles']:
         s['img'] = [f for f in s['img'] if have(f)]
         if s['img']:
+            if make_webp(s['img'][0]):
+                s['t'] = 1          # 前台優先用 _t.webp
             styles.append(s)
     body = {'v': d['v'], 'store': d['store'], 'maxPick': d['maxPick'], 'styles': styles}
     old = {}

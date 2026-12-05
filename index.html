@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小日子寫真館 台北店｜新生兒造型選擇</title>
-<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v4.0.1">
+<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v4.1.0">
 <style>
 :root{
   --bg:#FAF6F1; --paper:#FFFFFF; --ink:#3B3330; --ink2:#7A6E68; --ink3:#A89D96;
@@ -72,10 +72,10 @@ img{display:block;max-width:100%}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media(min-width:640px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}
 @media(min-width:960px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
-.card{position:relative;border-radius:10px;overflow:hidden;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 160px;transition:transform .12s,box-shadow .15s}
+.card{position:relative;border-radius:10px;overflow:hidden;cursor:pointer;transition:transform .12s,box-shadow .15s}
 .card:active{transform:scale(.97)}
 .card .ph{aspect-ratio:4/5;background:#efe7df}
-.card .ph img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}
+.card .ph img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s}
 .card .ph img.ld{opacity:1}
 .card .pick{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.88);display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.12);font-size:14px;font-weight:700;color:var(--ink3);pointer-events:none}
 .card .pick svg{width:15px;height:15px}
@@ -152,7 +152,7 @@ img{display:block;max-width:100%}
       <div class="err" id="eStart"></div>
       <button class="btn block">確認，開始挑選造型</button>
     </form>
-    <div class="ft">小日子寫真館 Smallday Photography · v4.0.1</div>
+    <div class="ft">小日子寫真館 Smallday Photography · v4.1.0</div>
   </div>
 </section>
 
@@ -185,12 +185,12 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.0.1';
+const VERSION = '4.1.0';
 const STORE = '台北店';                // 本頁只顯示此門市
 const DATA_URL = 'data/styles.json';   // 同步器產生，與網頁同站
 const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec';                 // Apps Script /exec 網址；留空 = 示範模式
 const MAX_PICK = 3;
-const EAGER = 12;
+const EAGER = 15;                      // 第一屏直接載入的縮圖數
 const PLACE = '月子中心';             // 拍攝地點固定為月子中心
 
 /* ===== 示範資料（台北店 181 筆） ===== */
@@ -396,7 +396,22 @@ const ls = {
   get(k){ try{ return JSON.parse(localStorage.getItem('sd_'+k) || 'null') }catch(e){ return null } },
   set(k,v){ try{ localStorage.setItem('sd_'+k, JSON.stringify(v)) }catch(e){} }
 };
-const thumb = s => s.img[0].startsWith('data:') ? s.img[0] : `img/${s.img[0]}_s.jpg`;
+const thumb = s => s.img[0].startsWith('data:') ? s.img[0] : s.t ? `img/${s.img[0]}_t.webp` : `img/${s.img[0]}_s.jpg`;
+const jpgOf = s => `img/${s.img[0]}_s.jpg`;
+/* 背景預先下載全部縮圖（客戶填資料時就開始，同時最多 6 張） */
+const Pre = { done:new Set(), q:[], running:0, started:false };
+function preloadAll(list){
+  Pre.q = list.map(thumb).filter(u => !u.startsWith('data:') && !Pre.done.has(u));
+  for (let i = 0; i < 6; i++) preNext();
+}
+function preNext(){
+  if (Pre.running >= 6 || !Pre.q.length) return;
+  const u = Pre.q.shift(); if (Pre.done.has(u)) return preNext();
+  Pre.running++;
+  const im = new Image(); im.decoding = 'async';
+  im.onload = im.onerror = () => { Pre.done.add(u); Pre.running--; preNext(); };
+  im.src = u;
+}
 const tint = s => SWATCH[s.color] ? SWATCH[s.color] + '55' : '#efe7df';
 const fmtDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); if (!m) return d || '';
   const w = '日一二三四五六'[new Date(+m[1], m[2]-1, +m[3]).getDay()]; return `${+m[2]}/${+m[3]}（${w}）`; };
@@ -432,7 +447,7 @@ function init(d){
   S.byId = {}; S.all.forEach(s => S.byId[s.id] = s);
   S.list = S.list.filter(id => S.byId[id]);
   /* 預先解碼前幾張縮圖，進到選圖畫面時直接出現 */
-  S.all.slice(0, EAGER).forEach(s => { const i = new Image(); i.src = thumb(s); });
+  preloadAll(S.all);
   if (!$('#vPick').hidden){ renderGrid(); renderTray(); }
 }
 
@@ -569,11 +584,18 @@ function renderGrid(){
   if (!list.length){ $('#count').textContent = ''; g.innerHTML = `<div class="empty"><div class="big">${S.all.length ? '這天的造型已被選完' : esc(STORE) + '造型整理中'}</div>請洽詢您的專屬業務</div>`; return; }
   $('#count').textContent = `共 ${list.length} 個造型可選`;
   g.innerHTML = list.map((s, k) => `<div class="card" data-id="${esc(s.id)}" role="button" tabindex="0" aria-pressed="false" aria-label="${esc(s.name)}">
-      <div class="ph" style="background:${tint(s)}"><img src="${esc(thumb(s))}" alt="" width="480" height="600" decoding="async" ${k < EAGER ? 'fetchpriority="high"' : 'loading="lazy"'} onload="this.classList.add('ld')" onerror="this.classList.add('ld');this.style.visibility='hidden'"></div>
+      <div class="ph" style="background:${tint(s)}"><img ${k < EAGER || Pre.done.has(thumb(s)) ? `src="${esc(thumb(s))}"` : `data-src="${esc(thumb(s))}"`} ${k < EAGER ? 'fetchpriority="high"' : ''} data-jpg="${esc(jpgOf(s))}" alt="" width="360" height="450" decoding="async" onload="this.classList.add('ld')" onerror="if(this.dataset.jpg&&!this.src.endsWith('.jpg')){this.src=this.dataset.jpg}else{this.classList.add('ld');this.style.visibility='hidden'}"></div>
       <span class="pick">${plus}</span><span class="uid">${esc(s.id)}</span></div>`).join('');
   syncCards();
+  /* 還沒載的縮圖：提前約兩個畫面開始載入 */
+  g.querySelectorAll('img[data-src]').forEach(im => lazyIO.observe(im));
 }
 /* 只更新狀態，不重畫 → 不閃 */
+const lazyIO = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  const im = e.target; lazyIO.unobserve(im);
+  if (im.dataset.src){ im.src = im.dataset.src; im.removeAttribute('data-src'); }
+}), { rootMargin: '1600px 0px' });
 function syncCards(){
   const full = S.list.length >= S.maxPick;
   document.querySelectorAll('#grid .card').forEach(c => {
