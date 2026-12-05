@@ -1,6 +1,6 @@
 /**
  * 小日子寫真館｜新生兒造型選擇系統 — 資料提供＋收單 (獨立 Apps Script 專案)
- * 版本 v4.0.0
+ * 版本 v4.0.1
  *
  * ★ 不會修改「新生兒造型資料庫」：
  *   - 獨立專案，不綁在原試算表；權限只有 spreadsheets.readonly / drive.readonly
@@ -15,7 +15,7 @@
  */
 
 const CFG = {
-  VERSION: '4.0.0',
+  VERSION: '4.0.1',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
@@ -78,10 +78,12 @@ function thumbsData_(idsParam) {
   return { ok: true, images: out };
 }
 
-/** 唯讀讀取造型列表 */
+/** 唯讀讀取造型列表（Sheets API，只需 spreadsheets.readonly） */
 function readStyles_() {
-  const sh = SpreadsheetApp.openById(CFG.SOURCE_ID).getSheetByName(CFG.SHEET_NAME);
-  const values = sh.getDataRange().getDisplayValues();
+  const range = encodeURIComponent("'" + CFG.SHEET_NAME + "'!A:AZ");
+  const values = (gapi_('https://sheets.googleapis.com/v4/spreadsheets/' + CFG.SOURCE_ID + '/values/' + range +
+                        '?valueRenderOption=FORMATTED_VALUE').values) || [];
+  if (!values.length) return [];
   const head = values.shift().map(h => String(h).trim());
   const ix = k => head.indexOf(k);
   const get = (r, k) => (ix(k) >= 0 ? String(r[ix(k)] || '').trim() : '');
@@ -107,18 +109,34 @@ function readStyles_() {
   return out;
 }
 
-/** 圖片檔名 → Drive 檔案 ID（唯讀） */
+/** 圖片檔名 → Drive 檔案 ID（Drive API，只需 drive.readonly） */
 function imageMap_() {
   const map = {};
-  const parents = DriveApp.getFileById(CFG.SOURCE_ID).getParents();
-  while (parents.hasNext()) {
-    const fs = parents.next().getFoldersByName(CFG.IMAGE_FOLDER);
-    while (fs.hasNext()) {
-      const it = fs.next().getFiles();
-      while (it.hasNext()) { const f = it.next(); map[f.getName()] = f.getId(); }
-    }
-  }
+  const D = 'https://www.googleapis.com/drive/v3/files';
+  const parents = gapi_(D + '/' + CFG.SOURCE_ID + '?fields=parents&supportsAllDrives=true').parents || [];
+  parents.forEach(p => {
+    const q1 = encodeURIComponent("'" + p + "' in parents and name = '" + CFG.IMAGE_FOLDER +
+                                  "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false");
+    const folders = gapi_(D + '?q=' + q1 + '&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true').files || [];
+    folders.forEach(f => {
+      let token = '';
+      do {
+        const q2 = encodeURIComponent("'" + f.id + "' in parents and trashed = false");
+        const res = gapi_(D + '?q=' + q2 + '&pageSize=1000&fields=nextPageToken,files(id,name)' +
+                          '&supportsAllDrives=true&includeItemsFromAllDrives=true' + (token ? '&pageToken=' + token : ''));
+        (res.files || []).forEach(x => map[x.name] = x.id);
+        token = res.nextPageToken || '';
+      } while (token);
+    });
+  });
   return map;
+}
+
+/** Google API GET（用本程式自己的唯讀權限） */
+function gapi_(url) {
+  const r = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+  if (r.getResponseCode() >= 300) throw new Error('Google API ' + r.getResponseCode() + '：' + r.getContentText().slice(0, 200));
+  return JSON.parse(r.getContentText() || '{}');
 }
 
 /** 用 Drive 縮圖服務取得 480px 縮圖（不改分享設定） */
