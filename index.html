@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小日子寫真館 台北店｜新生兒造型選擇</title>
-<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v4.1.0">
+<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v4.2.0">
 <style>
 :root{
   --bg:#FAF6F1; --paper:#FFFFFF; --ink:#3B3330; --ink2:#7A6E68; --ink3:#A89D96;
@@ -120,6 +120,14 @@ img{display:block;max-width:100%}
 .picked img{aspect-ratio:4/5;object-fit:cover;border-radius:9px;width:100%}
 .picked .o{position:absolute;top:5px;left:5px;background:var(--accent);color:#fff;font-size:11px;border-radius:5px;padding:0 6px}
 .no{font-size:13px;color:var(--ink3);letter-spacing:.05em}
+.cfm{position:fixed;inset:0;z-index:90;background:rgba(40,33,30,.5);display:flex;align-items:center;justify-content:center;padding:20px;animation:rv .2s ease}
+.cfm-box{background:var(--paper);border-radius:20px;padding:26px 22px 20px;width:100%;max-width:380px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.cfm-t{font-size:15px;color:var(--ink2);margin-bottom:10px}
+.cfm-d{font-family:var(--serif);font-size:26px;font-weight:600;color:var(--ink);line-height:1.35;margin-bottom:10px}
+.cfm-d small{display:block;font-family:var(--sans);font-size:16px;font-weight:500;color:var(--accent-d);margin-top:4px}
+.cfm-w{background:#FBEAE4;color:var(--bad);font-size:13.5px;border-radius:10px;padding:8px 10px;margin:0 0 10px}
+.cfm-s{font-size:13px;color:var(--ink3);margin-bottom:18px}
+.cfm-box .btn+.btn{margin-top:8px}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(10px);background:rgba(40,33,30,.9);color:#fff;font-size:14px;padding:9px 16px;border-radius:999px;opacity:0;transition:.25s;z-index:80;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .ft{text-align:center;font-size:11.5px;color:var(--ink3);padding:24px 0 0}
@@ -152,7 +160,7 @@ img{display:block;max-width:100%}
       <div class="err" id="eStart"></div>
       <button class="btn block">確認，開始挑選造型</button>
     </form>
-    <div class="ft">小日子寫真館 Smallday Photography · v4.1.0</div>
+    <div class="ft">小日子寫真館 Smallday Photography · v4.2.0</div>
   </div>
 </section>
 
@@ -163,7 +171,7 @@ img{display:block;max-width:100%}
     <button class="link" id="editInfo">修改資料</button>
   </div></div>
   <div class="notice" id="notice" hidden></div>
-  <div class="pickhd"><h2>挑選喜歡的造型（最多 3 個）</h2><p>點一下選取，再點一次取消；選取順序即為順位<br>縮圖左下角為造型編號</p></div>
+  <div class="pickhd"><h2>挑選喜歡的造型（最多 3 個）</h2><p>點一下選取，再點一次取消<br>縮圖左下角為造型編號</p></div>
   <main class="wrap">
     <div class="count" id="count"></div>
     <div class="grid" id="grid"></div>
@@ -180,12 +188,22 @@ img{display:block;max-width:100%}
   <div class="done" id="done"></div>
 </section>
 
+<div class="cfm" id="cfm" hidden>
+  <div class="cfm-box" role="dialog" aria-modal="true" aria-labelledby="cfmT">
+    <div class="cfm-t" id="cfmT">請確認拍攝日期</div>
+    <div class="cfm-d" id="cfmD"></div>
+    <div class="cfm-w" id="cfmW" hidden></div>
+    <div class="cfm-s">日期會影響可選的造型，請再確認一次是否正確</div>
+    <button type="button" class="btn block" id="cfmOk">日期正確，開始挑選造型</button>
+    <button type="button" class="btn ghost block" id="cfmNo">修改日期</button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.1.0';
+const VERSION = '4.2.0';
 const STORE = '台北店';                // 本頁只顯示此門市
 const DATA_URL = 'data/styles.json';   // 同步器產生，與網頁同站
 const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec';                 // Apps Script /exec 網址；留空 = 示範模式
@@ -551,6 +569,7 @@ fStart.addEventListener('submit', async e => {
     const first = fStart.querySelector(`[name="${miss[0][0]}"]`); if (first) first.focus();
     return;
   }
+  if (!(await confirmDate(c.date))){ fStart.date.focus(); return; }
   S.cust = c; ls.set('cust', c);
   const btn = fStart.querySelector('.btn'), label = btn.textContent;
   btn.disabled = true; btn.textContent = '確認造型檔期中…';
@@ -563,6 +582,23 @@ fStart.addEventListener('submit', async e => {
   $('#notice').hidden = true;
   goPick();
 });
+/* 拍攝日期確認視窗：大字顯示完整日期與星期，過去或太遠的日期另外提醒 */
+function confirmDate(d){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); if (!m) return Promise.resolve(false);
+  const dt = new Date(+m[1], m[2]-1, +m[3]), today = new Date(); today.setHours(0,0,0,0);
+  const days = Math.round((dt - today) / 86400000);
+  const rel = days === 0 ? '今天' : days === 1 ? '明天' : days === 2 ? '後天' : days > 0 ? `${days} 天後` : `${-days} 天前`;
+  $('#cfmD').innerHTML = `${+m[1]} 年 ${+m[2]} 月 ${+m[3]} 日<small>星期${'日一二三四五六'[dt.getDay()]}・${rel}</small>`;
+  const warn = days < 0 ? '這個日期已經過了，請確認是否選錯' : days > 180 ? '這個日期在半年以後，請確認年份是否正確' : '';
+  $('#cfmW').textContent = warn; $('#cfmW').hidden = !warn;
+  $('#cfm').hidden = false; document.body.style.overflow = 'hidden';
+  setTimeout(() => $('#cfmOk').focus(), 50);
+  return new Promise(res => {
+    const done = v => { $('#cfm').hidden = true; document.body.style.overflow = ''; $('#cfmOk').onclick = $('#cfmNo').onclick = null; res(v); };
+    $('#cfmOk').onclick = () => done(true);
+    $('#cfmNo').onclick = () => done(false);
+  });
+}
 function goPick(){
   $('#infoTxt').innerHTML = `<b>${esc(S.cust.name)}</b>${esc(fmtDate(S.cust.date))}・${esc(placeText(S.cust))}`;
   show('vPick'); renderGrid(); renderTray();
@@ -570,6 +606,7 @@ function goPick(){
 $('#editInfo').addEventListener('click', () => show('vStart'));
 
 /* ===== 步驟二：縮圖點選 ===== */
+const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 function renderGrid(){
   const g = $('#grid');
@@ -602,7 +639,7 @@ function syncCards(){
     const i = S.list.indexOf(c.dataset.id);
     c.classList.toggle('sel', i >= 0); c.classList.toggle('dim', full && i < 0);
     c.setAttribute('aria-pressed', i >= 0);
-    c.querySelector('.pick').innerHTML = i >= 0 ? i + 1 : plus;
+    c.querySelector('.pick').innerHTML = i >= 0 ? check : plus;
   });
 }
 function toggle(id){
@@ -623,8 +660,8 @@ function renderTray(){
   let h = '';
   for (let i = 0; i < S.maxPick; i++){
     const s = S.byId[S.list[i]];
-    h += s ? `<div class="slot f" data-rm="${esc(s.id)}" style="background:${tint(s)}"><img src="${esc(thumb(s))}" alt=""><span class="n">${i+1}</span><span class="x">×</span></div>`
-           : `<div class="slot">${i+1}</div>`;
+    h += s ? `<div class="slot f" data-rm="${esc(s.id)}" style="background:${tint(s)}"><img src="${esc(thumb(s))}" alt=""><span class="x">×</span></div>`
+           : `<div class="slot"></div>`;
   }
   $('#slots').innerHTML = h;
   const n = S.list.length, left = S.maxPick - n;
@@ -653,7 +690,7 @@ $('#sendBtn').addEventListener('click', () => {
 function renderDone(item, st, err){
   const head = {
     wait: ['<div class="spin"></div>', '傳送中…', '請稍候，正在送出您的選擇'],
-    ok:   ['<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', '已送出', '我們已收到您選擇的造型，<br>將依順位為寶寶準備，謝謝您！'],
+    ok:   ['<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', '已送出', '我們已收到您選擇的造型，<br>將為寶寶準備，謝謝您！'],
     net:  ['<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>', '尚未送出', '網路不穩定，恢復連線後會自動送出，<br>請不要關閉此頁面'],
     bad:  ['<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>', '送出失敗', esc(err || '') + '<br>請截圖此畫面並告知您的專屬業務']
   }[st];
@@ -671,7 +708,7 @@ function renderDone(item, st, err){
         <dt>月子中心</dt><dd>${esc(placeText(item))}</dd>
       </dl>
       <div class="picked">${item.picks.map((p, i) => { const s = S.byId[p.id];
-        return `<div class="p">${s ? `<img src="${esc(thumb(s))}" alt="" style="background:${tint(s)}">` : ''}<span class="o">第${i+1}順位</span><span class="uid">${esc(p.id)}</span></div>`; }).join('')}</div>
+        return `<div class="p">${s ? `<img src="${esc(thumb(s))}" alt="" style="background:${tint(s)}">` : ''}<span class="uid">${esc(p.id)}</span></div>`; }).join('')}</div>
     </div>
     <div class="no">單號 ${esc(item.no)}</div>
     ${st === 'ok' && !SUBMIT_URL ? '<button class="btn ghost block" id="nextCust" style="margin-top:18px">模擬下一位客戶</button>' : ''}`;
