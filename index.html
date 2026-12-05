@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小日子寫真館 台北店｜新生兒造型選擇</title>
-<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v4.2.1">
+<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v4.3.0">
 <style>
 :root{
   --bg:#FAF6F1; --paper:#FFFFFF; --ink:#3B3330; --ink2:#7A6E68; --ink3:#A89D96;
@@ -112,6 +112,7 @@ img{display:block;max-width:100%}
 @keyframes spn{to{transform:rotate(360deg)}}
 .done h2{font-family:var(--serif);margin:0 0 6px;font-size:24px}
 .done .msg{color:var(--ink2);font-size:14px}
+.done .msg .note{display:block;margin-top:8px;color:var(--bad);font-weight:500}
 .sum{background:var(--paper);border-radius:16px;padding:16px;margin:22px 0 16px;text-align:left;font-size:14px}
 .sum dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0 0 14px}
 .sum dt{color:var(--ink3)}.sum dd{margin:0}
@@ -128,6 +129,12 @@ img{display:block;max-width:100%}
 .cfm-w{background:#FBEAE4;color:var(--bad);font-size:13.5px;border-radius:10px;padding:8px 10px;margin:0 0 10px}
 .cfm-s{font-size:13px;color:var(--ink3);margin-bottom:18px}
 .cfm-box .btn+.btn{margin-top:8px}
+.cfm-pk{display:flex;justify-content:center;gap:8px;margin:4px 0 12px}
+.cfm-pk .p{position:relative;width:30%;max-width:100px}
+.cfm-pk img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:9px}
+.cfm-pk .uid{font-size:10.5px;left:4px;bottom:4px;padding:3px 5px}
+.cfm-info{font-size:14px;color:var(--ink);margin-bottom:6px}
+.cfm-red{color:var(--bad)}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(10px);background:rgba(40,33,30,.9);color:#fff;font-size:14px;padding:9px 16px;border-radius:999px;opacity:0;transition:.25s;z-index:80;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .ft{text-align:center;font-size:11.5px;color:var(--ink3);padding:24px 0 0}
@@ -160,7 +167,7 @@ img{display:block;max-width:100%}
       <div class="err" id="eStart"></div>
       <button class="btn block">確認，開始挑選造型</button>
     </form>
-    <div class="ft">小日子寫真館 Smallday Photography · v4.2.1</div>
+    <div class="ft">小日子寫真館 Smallday Photography · v4.3.0</div>
   </div>
 </section>
 
@@ -198,12 +205,22 @@ img{display:block;max-width:100%}
     <button type="button" class="btn ghost block" id="cfmNo">修改日期</button>
   </div>
 </div>
+<div class="cfm" id="sendCfm" hidden>
+  <div class="cfm-box" role="dialog" aria-modal="true" aria-labelledby="sendT">
+    <div class="cfm-t" id="sendT">確定要送出這些造型嗎？</div>
+    <div class="cfm-pk" id="sendPk"></div>
+    <div class="cfm-info" id="sendInfo"></div>
+    <div class="cfm-s cfm-red">實際道具與佈置可能依現場狀況略有不同</div>
+    <button type="button" class="btn block" id="sendOk">確認送出</button>
+    <button type="button" class="btn ghost block" id="sendNo">再看看</button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.2.1';
+const VERSION = '4.3.0';
 const STORE = '台北店';                // 本頁只顯示此門市
 const DATA_URL = 'data/styles.json';   // 同步器產生，與網頁同站
 const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec';                 // Apps Script /exec 網址；留空 = 示範模式
@@ -676,8 +693,22 @@ function newNo(){
   const r = Math.random().toString(36).slice(2,6).toUpperCase().padEnd(4,'0');
   return `SD${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${r}`;
 }
-$('#sendBtn').addEventListener('click', () => {
+function confirmSend(){
+  $('#sendT').textContent = `確定要送出這 ${S.list.length} 個造型嗎？`;
+  $('#sendPk').innerHTML = S.list.map(id => { const s = S.byId[id];
+    return `<div class="p"><img src="${esc(thumb(s))}" alt="" style="background:${tint(s)}"><span class="uid">${esc(s.id)}</span></div>`; }).join('');
+  $('#sendInfo').textContent = `${S.cust.name}・${fmtDate(S.cust.date)}・${placeText(S.cust)}`;
+  $('#sendCfm').hidden = false; document.body.style.overflow = 'hidden';
+  setTimeout(() => $('#sendOk').focus(), 50);
+  return new Promise(res => {
+    const done = v => { $('#sendCfm').hidden = true; document.body.style.overflow = ''; $('#sendOk').onclick = $('#sendNo').onclick = null; res(v); };
+    $('#sendOk').onclick = () => done(true);
+    $('#sendNo').onclick = () => done(false);
+  });
+}
+$('#sendBtn').addEventListener('click', async () => {
   if (!S.list.length) return;
+  if (!(await confirmSend())) return;
   const item = { action:'submit', v:VERSION, no:newNo(), store:STORE,
     name:S.cust.name, phone:S.cust.phone, date:S.cust.date, place:S.cust.place, center:S.cust.center,
     picks:S.list.map(id => ({ id, name:S.byId[id].name })) };
@@ -690,7 +721,7 @@ $('#sendBtn').addEventListener('click', () => {
 function renderDone(item, st, err){
   const head = {
     wait: ['<div class="spin"></div>', '傳送中…', '請稍候，正在送出您的選擇'],
-    ok:   ['<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', '已送出', '我們已收到您選擇的造型，會盡可能為寶寶準備。<br>實際道具與佈置可能依現場狀況略有不同，<br>敬請見諒，謝謝您！'],
+    ok:   ['<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', '已送出', '我們已收到您選擇的造型，會盡可能為寶寶準備。<span class="note">實際道具與佈置可能依現場狀況略有不同，<br>敬請見諒，謝謝您！</span>'],
     net:  ['<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>', '尚未送出', '網路不穩定，恢復連線後會自動送出，<br>請不要關閉此頁面'],
     bad:  ['<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>', '送出失敗', esc(err || '') + '<br>請截圖此畫面並告知您的專屬業務']
   }[st];
