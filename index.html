@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小日子寫真館 台北店｜新生兒造型選擇</title>
-<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v4.3.1">
+<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v4.4.0">
 <style>
 :root{
   --bg:#FAF6F1; --paper:#FFFFFF; --ink:#3B3330; --ink2:#7A6E68; --ink3:#A89D96;
@@ -167,7 +167,7 @@ img{display:block;max-width:100%}
       <div class="err" id="eStart"></div>
       <button class="btn block">確認，開始挑選造型</button>
     </form>
-    <div class="ft">小日子寫真館 Smallday Photography · v4.3.1</div>
+    <div class="ft">小日子寫真館 Smallday Photography · v4.4.0</div>
   </div>
 </section>
 
@@ -220,9 +220,10 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.3.1';
+const VERSION = '4.4.0';
 const STORE = '台北店';                // 本頁只顯示此門市
-const DATA_URL = 'data/styles.json';   // 同步器產生，與網頁同站
+const BASE = '';                       // 子資料夾的門市頁為 '../'
+const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
 const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec';                 // Apps Script /exec 網址；留空 = 示範模式
 const MAX_PICK = 3;
 const EAGER = 15;                      // 第一屏直接載入的縮圖數
@@ -431,8 +432,8 @@ const ls = {
   get(k){ try{ return JSON.parse(localStorage.getItem('sd_'+k) || 'null') }catch(e){ return null } },
   set(k,v){ try{ localStorage.setItem('sd_'+k, JSON.stringify(v)) }catch(e){} }
 };
-const thumb = s => s.img[0].startsWith('data:') ? s.img[0] : s.t ? `img/${s.img[0]}_t.webp` : `img/${s.img[0]}_s.jpg`;
-const jpgOf = s => `img/${s.img[0]}_s.jpg`;
+const thumb = s => s.img[0].startsWith('data:') ? s.img[0] : s.t ? `${BASE}img/${s.img[0]}_t.webp` : `${BASE}img/${s.img[0]}_s.jpg`;
+const jpgOf = s => `${BASE}img/${s.img[0]}_s.jpg`;
 /* 背景預先下載全部縮圖（客戶填資料時就開始，同時最多 6 張） */
 const Pre = { done:new Set(), q:[], running:0, started:false };
 function preloadAll(list){
@@ -523,7 +524,7 @@ function readCust(){
 const availKey = c => [c.date, c.place, c.center, c.phone].join('|');
 function fetchTaken(c){
   if (!SUBMIT_URL) return new Promise(r => setTimeout(() => r(Demo.taken(c)), 250));
-  const q = new URLSearchParams({ action:'taken', date:c.date, place:c.place, center:c.center, phone:c.phone });
+  const q = new URLSearchParams({ action:'taken', store:STORE, date:c.date, place:c.place, center:c.center, phone:c.phone });
   return fetch(SUBMIT_URL + '?' + q).then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error); return j.taken || []; });
 }
 /* 客戶一填好日期＋地點＋電話就先在背景查，按確認時通常已經查好 */

@@ -1,6 +1,6 @@
 /**
  * 小日子寫真館｜新生兒造型選擇系統 — 資料提供＋收單 (獨立 Apps Script 專案)
- * 版本 v4.0.1
+ * 版本 v4.2.0
  *
  * ★ 不會修改「新生兒造型資料庫」：
  *   - 獨立專案，不綁在原試算表；權限只有 spreadsheets.readonly / drive.readonly
@@ -15,16 +15,17 @@
  */
 
 const CFG = {
-  VERSION: '4.0.1',
+  VERSION: '4.2.0',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
-  STORE: '台北店',            // 只同步這間店的造型；客戶也只能送這間店
+  STORES: ['台北店', '楊梅店', '台中店'],   // 各店分開：造型、檔期、紀錄表都各自獨立
+  DEFAULT_STORE: '台北店',
   ONLY_STATUS: '',            // 正式上線建議改 '上架'；留空 = 全部（排除「下架」）
   MAX_PICK: 3,                // 最多選幾個（至少 1 個）
   SMALL: 480,                 // 縮圖最長邊
   THUMBS_PER_CALL: 15,        // 每次最多回傳幾張縮圖
-  RECORD_NAME: '新生兒造型選擇紀錄_台北店',
+  RECORD_PREFIX: '新生兒造型選擇紀錄_',   // 每家店一份：新生兒造型選擇紀錄_台北店 …
   PLACES: ['月子中心', '家中', '台北棚'],
   // 識別碼 = 電話_拍攝日期（同一客戶同一拍攝日視為同一筆；重送時舊筆標為「已被新單取代」）
   RECORD_HEAD: ['單號', '送出時間', '門市', '識別碼', '客戶姓名', '聯絡電話', '拍攝日期', '拍攝地點',
@@ -38,15 +39,20 @@ const P = () => PropertiesService.getScriptProperties();
 /* =============== 安裝 =============== */
 
 function setup() {
-  Logger.log('紀錄表：https://docs.google.com/spreadsheets/d/' + recordId_());
-  const d = exportData_(true);
-  Logger.log('台北店造型：' + d.styles.length + ' 個');
+  exportAll_(true);
+  CFG.STORES.forEach(st => {
+    Logger.log(st + ' 紀錄表：https://docs.google.com/spreadsheets/d/' + recordId_(st) +
+               '　造型：' + exportData_(false, st).styles.length + ' 個');
+  });
 }
+
+const storeOf_ = s => (CFG.STORES.indexOf(String(s || '')) >= 0 ? String(s) : CFG.DEFAULT_STORE);
+const storeNo_ = s => CFG.STORES.indexOf(storeOf_(s));
 
 /* =============== 提供造型資料給 GitHub（唯讀） =============== */
 
-/** 造型清單（快取 10 分鐘） */
-function exportData_(fresh) {
+/** 三家店全部造型清單（快取 10 分鐘） */
+function exportAll_(fresh) {
   const cache = CacheService.getScriptCache();
   if (!fresh) {
     const n = Number(cache.get('ex_n') || 0);
@@ -57,7 +63,7 @@ function exportData_(fresh) {
     }
   }
   const styles = readStyles_().map(s => ({ id: s.id, store: s.store, name: s.name, color: s.color, img: s.fids }));
-  const data = { ok: true, v: CFG.VERSION, store: CFG.STORE, maxPick: CFG.MAX_PICK, styles: styles };
+  const data = { styles: styles };
   const str = JSON.stringify(data), size = 90000, put = {};
   let i = 0;
   for (; i * size < str.length; i++) put['ex_' + i] = str.substr(i * size, size);
@@ -66,10 +72,17 @@ function exportData_(fresh) {
   return data;
 }
 
+/** 單一門市的造型清單 */
+function exportData_(fresh, store) {
+  const st = storeOf_(store);
+  return { ok: true, v: CFG.VERSION, store: st, maxPick: CFG.MAX_PICK,
+           styles: exportAll_(fresh).styles.filter(s => s.store === st) };
+}
+
 /** 回傳縮圖：只限清單裡的圖，最多 THUMBS_PER_CALL 張 */
 function thumbsData_(idsParam) {
   const allowed = {};
-  exportData_().styles.forEach(s => s.img.forEach(f => allowed[f] = 1));
+  exportAll_().styles.forEach(s => s.img.forEach(f => allowed[f] = 1));
   const ids = String(idsParam || '').split(',').filter(f => allowed[f]).slice(0, CFG.THUMBS_PER_CALL);
   const out = {};
   ids.forEach(f => {
@@ -94,7 +107,7 @@ function readStyles_() {
   const out = [];
   values.forEach(r => {
     const id = get(r, 'UNID');
-    if (!id || get(r, '所在地') !== CFG.STORE) return;
+    if (!id || CFG.STORES.indexOf(get(r, '所在地')) < 0) return;
     const st = get(r, '狀態');
     if (st === '下架') return;
     if (CFG.ONLY_STATUS && st !== CFG.ONLY_STATUS) return;
@@ -155,7 +168,7 @@ function thumb_(fid) {
 
 function doGet(e) {
   const q = (e && e.parameter) || {};
-  if (q.action === 'export') return json_(exportData_(q.fresh === '1'));
+  if (q.action === 'export') return json_(exportData_(q.fresh === '1', q.store));
   if (q.action === 'thumbs') return json_(thumbsData_(q.ids));
   if (q.action === 'taken') {
     try {
@@ -163,7 +176,7 @@ function doGet(e) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json_({ ok: false, error: 'date' });
       const phone = normPhone_(q.phone);
       const pkey = placeKey_(q.place, q.center, phone);
-      return json_({ ok: true, taken: takenIds_(bookingsFor_(date), pkey, custKey_(phone, date)) });
+      return json_({ ok: true, taken: takenIds_(bookingsFor_(q.store, date), pkey, custKey_(phone, date)) });
     } catch (err) {
       return json_({ ok: false, error: String(err) });
     }
@@ -201,15 +214,17 @@ function bookingsFromRows_(rows, date) {
   return out;
 }
 /** 讀取（有 5 分鐘快取，送出時清除） */
-function bookingsFor_(date) {
-  const cache = CacheService.getScriptCache(), ck = 'bk_' + String(date).replace(/\D/g, '');
+function bookingsFor_(store, date) {
+  const cache = CacheService.getScriptCache(), ck = bkKey_(store, date);
   const hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
-  const rows = sheetsApi_('get', recordId_(), '/values/A:N').values || [];
+  const rows = sheetsApi_('get', recordId_(store), '/values/A:N').values || [];
   const list = bookingsFromRows_(rows, date);
   try { cache.put(ck, JSON.stringify(list), 300); } catch (err) {}
   return list;
 }
+const bkKey_ = (store, date) => 'bk' + storeNo_(store) + '_' + String(date).replace(/\D/g, '');
+
 /** 對這位客人而言不能選的造型：同日、不同地點、且不是他自己先前的單 */
 function takenIds_(bookings, pkey, selfKey) {
   const set = {};
@@ -233,7 +248,8 @@ function doPost(e) {
     const center = place === '月子中心' ? String(b.center || '').trim().slice(0, 40) : '';
     const picks = Array.isArray(b.picks) ? b.picks : [];
     if (!/^SD\d{6}-\w{4}$/.test(no)) return json_({ ok: false, error: '單號格式錯誤' });
-    if (b.store !== CFG.STORE) return json_({ ok: false, error: '門市不正確' });
+    if (CFG.STORES.indexOf(b.store) < 0) return json_({ ok: false, error: '門市不正確' });
+    const store = b.store;
     if (!name) return json_({ ok: false, error: '請填寫客戶姓名' });
     if (!/^09\d{8}$/.test(phone) && !/^0[2-8]\d{7,8}$/.test(phone)) return json_({ ok: false, error: '聯絡電話不正確' });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json_({ ok: false, error: '拍攝日期不正確' });
@@ -245,7 +261,7 @@ function doPost(e) {
     const lock = LockService.getScriptLock();
     lock.waitLock(10000);
     try {
-      const sid = recordId_();
+      const sid = recordId_(store);
       const key = custKey_(phone, date);
       const rows = sheetsApi_('get', sid, '/values/A:N').values || [];
       if (rows.some(r => r[0] === no)) return json_({ ok: true, no: no, dup: true }); // 網路重送，不重複記
@@ -254,7 +270,7 @@ function doPost(e) {
       const taken = takenIds_(bookingsFromRows_(rows, date), placeKey_(place, center, phone), key);
       const conflict = ids.filter(id => taken.indexOf(id) >= 0);
       if (conflict.length) {
-        CacheService.getScriptCache().remove('bk_' + date.replace(/\D/g, ''));
+        CacheService.getScriptCache().remove(bkKey_(store, date));
         return json_({ ok: false, conflict: conflict, taken: taken, error: '有造型剛被其他客人選走' });
       }
       // 同一識別碼的舊單 → 標記為已被取代（保留歷史）
@@ -265,10 +281,10 @@ function doPost(e) {
       if (stale.length) sheetsApi_('post', sid, '/values:batchUpdate', { valueInputOption: 'RAW', data: stale });
       const now = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss');
       sheetsApi_('post', sid, '/values/A1:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS', {
-        values: [[no, now, CFG.STORE, "'" + key, name, "'" + phone, "'" + date.replace(/-/g, '/'), place, center,
+        values: [[no, now, store, "'" + key, name, "'" + phone, "'" + date.replace(/-/g, '/'), place, center,
           picks[0] ? label(picks[0]) : '', picks[1] ? label(picks[1]) : '', picks[2] ? label(picks[2]) : '', stale.length ? '未處理（修改）' : '未處理', ids.join(',')]]
       });
-      CacheService.getScriptCache().remove('bk_' + date.replace(/\D/g, ''));
+      CacheService.getScriptCache().remove(bkKey_(store, date));
     } finally {
       lock.releaseLock();
     }
@@ -279,19 +295,21 @@ function doPost(e) {
 }
 
 /** 紀錄表：用 Sheets API 建立/寫入（drive.file 權限只碰得到這份自己建立的檔案） */
-function recordId_() {
-  const id = P().getProperty('RECORD_ID');
+function recordId_(store) {
+  const st = storeOf_(store);
+  const prop = st === CFG.DEFAULT_STORE ? 'RECORD_ID' : 'RECORD_ID_' + st;   // 台北店沿用原本那份
+  const id = P().getProperty(prop);
   if (id) return id;
   const ss = UrlFetchApp.fetch('https://sheets.googleapis.com/v4/spreadsheets', {
     method: 'post', contentType: 'application/json',
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
     payload: JSON.stringify({
-      properties: { title: CFG.RECORD_NAME, timeZone: 'Asia/Taipei', locale: 'zh_TW' },
+      properties: { title: CFG.RECORD_PREFIX + st, timeZone: 'Asia/Taipei', locale: 'zh_TW' },
       sheets: [{ properties: { title: '客戶選擇', gridProperties: { frozenRowCount: 1 } } }]
     })
   });
   const newId = JSON.parse(ss.getContentText()).spreadsheetId;
-  P().setProperty('RECORD_ID', newId);
+  P().setProperty(prop, newId);
   sheetsApi_('post', newId, '/values/A1:append?valueInputOption=RAW', { values: [CFG.RECORD_HEAD] });
   return newId;
 }
