@@ -1,38 +1,29 @@
 /**
- * 小日子寫真館｜新生兒造型選擇系統 — 同步器＋收單 (獨立 Apps Script 專案)
- * 版本 v3.6.0
+ * 小日子寫真館｜新生兒造型選擇系統 — 資料提供＋收單 (獨立 Apps Script 專案)
+ * 版本 v4.0.0
  *
  * ★ 不會修改「新生兒造型資料庫」：
- *   - 這是獨立專案，不綁在原試算表裡
- *   - 權限只要求 spreadsheets.readonly / drive.readonly（見 appsscript.json）
- *     → Google 層級就不允許它寫入原試算表或改圖片分享設定
- *   - 客戶選擇寫進「另一份」新的試算表（第一次執行時自動建立在你的雲端硬碟）
- *     → 建立新檔用的是 drive.file 權限，只能碰它自己建立的檔案
+ *   - 獨立專案，不綁在原試算表；權限只有 spreadsheets.readonly / drive.readonly
+ *   - 客戶選擇寫進另一份新試算表（drive.file：只碰得到自己建立的檔案）
  *
- * 運作：
- *   每 15 分鐘 sync()：唯讀讀取造型 → 每個造型取「圖例一」轉成 480px 縮圖
- *   → 連同 data/styles.json 一次 commit 到 GitHub repo → GitHub Pages 自動更新
- *   客戶送出 → doPost() 寫入「新生兒造型選擇紀錄」
- *
- * 安裝：
- *   1. script.google.com 新增專案，貼上 Sync.gs；專案設定勾「顯示 appsscript.json」，貼上 appsscript.json
- *   2. 專案設定 → 指令碼屬性 新增 GITHUB_TOKEN（GitHub fine-grained token，只給這個 repo 的 Contents 讀寫）
- *   3. 修改下方 CFG.REPO，執行 setup()
- *   4. 部署 → 網頁應用程式（執行身分：我／存取：所有人），/exec 網址貼到 index.html 的 SUBMIT_URL
+ * 運作（不需要任何 GitHub token）：
+ *   GitHub Actions 每 15 分鐘呼叫本程式：
+ *     ?action=export          → 台北店造型清單（編號、名稱、圖例一的檔案 ID）
+ *     ?action=thumbs&ids=…     → 指定造型的 480px 縮圖（base64）
+ *   由 GitHub 自己把 data/styles.json 與 img/ 存進 repo，GitHub Pages 對外提供
+ *   客戶：?action=taken 查造型檔期、POST 送出選擇
  */
 
 const CFG = {
-  VERSION: '3.6.0',
+  VERSION: '4.0.0',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
   STORE: '台北店',            // 只同步這間店的造型；客戶也只能送這間店
   ONLY_STATUS: '',            // 正式上線建議改 '上架'；留空 = 全部（排除「下架」）
   MAX_PICK: 3,                // 最多選幾個（至少 1 個）
-  REPO: 'xemepark/smallday-style',   // ← 改成你的 repo
-  BRANCH: 'main',
   SMALL: 480,                 // 縮圖最長邊
-  TIME_BUDGET_MS: 270000,     // 單次最多跑 4.5 分鐘，沒做完下次接著做
+  THUMBS_PER_CALL: 15,        // 每次最多回傳幾張縮圖
   RECORD_NAME: '新生兒造型選擇紀錄_台北店',
   PLACES: ['月子中心', '家中', '台北棚'],
   // 識別碼 = 電話_拍攝日期（同一客戶同一拍攝日視為同一筆；重送時舊筆標為「已被新單取代」）
@@ -47,80 +38,44 @@ const P = () => PropertiesService.getScriptProperties();
 /* =============== 安裝 =============== */
 
 function setup() {
-  if (!P().getProperty('GITHUB_TOKEN')) throw new Error('請先在指令碼屬性設定 GITHUB_TOKEN');
-  recordId_();
-  ScriptApp.getProjectTriggers().forEach(t => {
-    if (t.getHandlerFunction() === 'sync') ScriptApp.deleteTrigger(t);
-  });
-  ScriptApp.newTrigger('sync').timeBased().everyMinutes(15).create();
-  sync();
   Logger.log('紀錄表：https://docs.google.com/spreadsheets/d/' + recordId_());
+  const d = exportData_(true);
+  Logger.log('台北店造型：' + d.styles.length + ' 個');
 }
 
-/* =============== 同步（唯讀來源 → GitHub） =============== */
+/* =============== 提供造型資料給 GitHub（唯讀） =============== */
 
-function sync() {
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(1000)) return;
-  try {
-    const t0 = Date.now();
-    const rows = readStyles_();
-
-    const ref = gh_('get', '/git/ref/heads/' + CFG.BRANCH);
-    const head = ref.object.sha;
-    const commit = gh_('get', '/git/commits/' + head);
-    const tree = gh_('get', '/git/trees/' + commit.tree.sha + '?recursive=1');
-    const have = new Set(tree.tree.map(x => x.path));
-    const ok = f => have.has('img/' + f + '_s.jpg');
-
-    const need = [...new Set([].concat(...rows.map(s => s.fids)))].filter(f => !ok(f));
-    const entries = [];
-    let added = 0;
-    for (const fid of need) {
-      if (Date.now() - t0 > CFG.TIME_BUDGET_MS) break;
-      try {
-        const blob = thumb_(fid);
-        if (!blob) continue;
-        const b = gh_('post', '/git/blobs', { content: Utilities.base64Encode(blob.getBytes()), encoding: 'base64' });
-        const path = 'img/' + fid + '_s.jpg';
-        entries.push({ path: path, mode: '100644', type: 'blob', sha: b.sha });
-        have.add(path);
-        added++;
-      } catch (err) {
-        console.warn('圖片失敗 ' + fid + '：' + err);
-      }
+/** 造型清單（快取 10 分鐘） */
+function exportData_(fresh) {
+  const cache = CacheService.getScriptCache();
+  if (!fresh) {
+    const n = Number(cache.get('ex_n') || 0);
+    if (n) {
+      const keys = []; for (let i = 0; i < n; i++) keys.push('ex_' + i);
+      const got = cache.getAll(keys);
+      if (keys.every(k => got[k])) return JSON.parse(keys.map(k => got[k]).join(''));
     }
-
-    const styles = rows
-      .map(s => {
-        const o = Object.assign({}, s, { img: s.fids.filter(ok) });
-        delete o.fids;
-        return o;
-      })
-      .filter(s => s.img.length);
-
-    const body = { v: CFG.VERSION, store: CFG.STORE, maxPick: CFG.MAX_PICK, styles: styles };
-    const hash = md5_(JSON.stringify(body));
-    if (hash !== P().getProperty('JSON_HASH') || !have.has('data/styles.json')) {
-      body.updated = new Date().toISOString();
-      entries.push({ path: 'data/styles.json', mode: '100644', type: 'blob', content: JSON.stringify(body) });
-    }
-
-    if (entries.length) {
-      const nt = gh_('post', '/git/trees', { base_tree: commit.tree.sha, tree: entries });
-      const nc = gh_('post', '/git/commits', {
-        message: '同步造型 ' + styles.length + ' 個（新圖 ' + added + '）',
-        tree: nt.sha, parents: [head]
-      });
-      gh_('patch', '/git/refs/heads/' + CFG.BRANCH, { sha: nc.sha });
-      P().setProperty('JSON_HASH', hash);
-    }
-    P().setProperty('LAST_SYNC', new Date().toISOString() + ' 造型' + styles.length +
-                    ' 新圖' + added + ' 待處理' + (need.length - added));
-    Logger.log(P().getProperty('LAST_SYNC'));
-  } finally {
-    lock.releaseLock();
   }
+  const styles = readStyles_().map(s => ({ id: s.id, store: s.store, name: s.name, color: s.color, img: s.fids }));
+  const data = { ok: true, v: CFG.VERSION, store: CFG.STORE, maxPick: CFG.MAX_PICK, styles: styles };
+  const str = JSON.stringify(data), size = 90000, put = {};
+  let i = 0;
+  for (; i * size < str.length; i++) put['ex_' + i] = str.substr(i * size, size);
+  put.ex_n = String(i);
+  try { cache.putAll(put, 600); } catch (err) {}
+  return data;
+}
+
+/** 回傳縮圖：只限清單裡的圖，最多 THUMBS_PER_CALL 張 */
+function thumbsData_(idsParam) {
+  const allowed = {};
+  exportData_().styles.forEach(s => s.img.forEach(f => allowed[f] = 1));
+  const ids = String(idsParam || '').split(',').filter(f => allowed[f]).slice(0, CFG.THUMBS_PER_CALL);
+  const out = {};
+  ids.forEach(f => {
+    try { const b = thumb_(f); if (b) out[f] = Utilities.base64Encode(b.getBytes()); } catch (err) {}
+  });
+  return { ok: true, images: out };
 }
 
 /** 唯讀讀取造型列表 */
@@ -178,32 +133,12 @@ function thumb_(fid) {
   return r.getResponseCode() === 200 ? r.getBlob() : null;
 }
 
-function gh_(method, path, payload) {
-  const opt = {
-    method: method, muteHttpExceptions: true,
-    headers: {
-      Authorization: 'Bearer ' + P().getProperty('GITHUB_TOKEN'),
-      Accept: 'application/vnd.github+json'
-    }
-  };
-  if (payload) { opt.contentType = 'application/json'; opt.payload = JSON.stringify(payload); }
-  const r = UrlFetchApp.fetch('https://api.github.com/repos/' + CFG.REPO + path, opt);
-  if (r.getResponseCode() >= 300) {
-    throw new Error('GitHub ' + method + ' ' + path + ' ' + r.getResponseCode() + '：' +
-                    r.getContentText().slice(0, 300));
-  }
-  return JSON.parse(r.getContentText() || '{}');
-}
-
-function md5_(s) {
-  return Utilities.base64Encode(Utilities.computeDigest(
-    Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8));
-}
-
 /* =============== 收客戶選擇（寫入獨立紀錄表） =============== */
 
 function doGet(e) {
   const q = (e && e.parameter) || {};
+  if (q.action === 'export') return json_(exportData_(q.fresh === '1'));
+  if (q.action === 'thumbs') return json_(thumbsData_(q.ids));
   if (q.action === 'taken') {
     try {
       const date = String(q.date || '');
@@ -215,7 +150,7 @@ function doGet(e) {
       return json_({ ok: false, error: String(err) });
     }
   }
-  return json_({ ok: true, version: CFG.VERSION, lastSync: P().getProperty('LAST_SYNC') });
+  return json_({ ok: true, version: CFG.VERSION });
 }
 
 /* =============== 造型檔期（同日不同地點不可重複） =============== */
