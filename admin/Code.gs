@@ -9,7 +9,7 @@
  */
 const CFG = {
   API: 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec',
-  VERSION: '1.2.0',
+  VERSION: '1.3.0',
   RECORD_ID: '1q8_OA-m3ExcRL_VvX16u2iODZ-bHBpnUtlkVsEsm-NM',   // 新生兒造型選擇紀錄（三店）
   SITE: 'https://xemepark.github.io/smallday-style/',
   STORES: ['台北店', '楊梅店', '台中店'],
@@ -73,14 +73,44 @@ function adminDay(date) {
 
 /** 已確認 / 改回未處理：用打開者的 Google 身分權杖，交給後台驗證是否為員工後寫入 */
 function adminSetStatus(no, on) {
-  const token = ScriptApp.getIdentityToken();
-  if (!token) throw new Error('無法取得登入身分，請重新整理頁面');
+  const token = ScriptApp.getOAuthToken();
   const r = UrlFetchApp.fetch(CFG.API, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    payload: JSON.stringify({ action: 'status', no: String(no), set: on ? 'confirm' : 'undo', idToken: token }) });
+    payload: JSON.stringify({ action: 'status', no: String(no), set: on ? 'confirm' : 'undo', accessToken: token }) });
   let d;
   try { d = JSON.parse(r.getContentText()); } catch (e) { throw new Error('後台沒有回應（' + r.getResponseCode() + '）'); }
   if (!d.ok) throw new Error(d.error || '更新失敗');
   return d;
+}
+
+/** 各店被指定次數排行（全部有效紀錄，不含已被取代／取消），每店前 30 名 */
+function adminTop() {
+  let rows;
+  try {
+    rows = Sheets.Spreadsheets.Values.get(CFG.RECORD_ID, 'A:N').values || [];
+  } catch (e) {
+    throw new Error('沒有權限：請管理員把「新生兒造型選擇紀錄（三店）」分享給你的 Google 帳號');
+  }
+  const img = imageMap_();
+  const cnt = {}, orders = {};
+  CFG.STORES.forEach(s => { cnt[s] = {}; orders[s] = 0; });
+  rows.forEach((row, i) => {
+    if (!i || !cnt[row[2]]) return;
+    const st = String(row[12] || '');
+    if (st === CFG.SUPERSEDED || st.indexOf('取消') === 0) return;
+    orders[row[2]]++;
+    const seen = {};
+    String(row[13] || '').split(',').filter(Boolean).forEach(id => {
+      if (seen[id]) return; seen[id] = 1;
+      cnt[row[2]][id] = (cnt[row[2]][id] || 0) + 1;
+    });
+  });
+  const out = {};
+  CFG.STORES.forEach(s => {
+    out[s] = Object.keys(cnt[s]).map(id => ({ id: id, count: cnt[s][id],
+        keeper: img[id] ? img[id].keeper : '', img: img[id] && img[id].img ? CFG.SITE + 'img/' + img[id].img : '' }))
+      .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id)).slice(0, 30);
+  });
+  return { stores: CFG.STORES, top: out, orders: orders };
 }
 
 const ADMIN_HTML = `<!DOCTYPE html>
@@ -128,6 +158,19 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
 .aerr{font-size:12px;color:var(--bad);margin-top:4px}
 .st.ok{background:#E6EFE6;color:var(--ok)}
 .pk .nm{font-size:12px;color:var(--ink2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.views{display:flex;gap:4px;background:#EFE7DF;border-radius:999px;padding:3px}
+.views .chip{border:0;background:transparent;padding:6px 14px}
+.views .chip.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.top-mode .date{display:none}
+.rank{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;background:var(--paper);border-radius:16px;padding:14px;margin:10px 0}
+.rk{position:relative}
+.rk .ph{position:relative;aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:#efe7df}
+.rk img{width:100%;height:100%;object-fit:cover;display:block}
+.rk .no{position:absolute;left:6px;top:6px;min-width:28px;height:28px;border-radius:999px;background:rgba(40,33,30,.75);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0 7px}
+.rk .no.g{background:var(--accent)}
+.rk .id{position:absolute;left:6px;bottom:6px;font-size:11px;font-weight:600;color:#fff;background:rgba(40,33,30,.65);border-radius:5px;padding:2px 5px}
+.rk .kp{font-size:13px;margin-top:6px}
+.rk .ct{font-size:13px;color:var(--accent);font-weight:600}
 .dup{outline:3px solid var(--bad);outline-offset:-3px}
 .empty{text-align:center;color:var(--ink3);padding:60px 0}
 .err{color:var(--bad);text-align:center;padding:30px}
@@ -136,6 +179,7 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
 </style></head><body>
 <div class="top"><div class="row">
   <h1>每日指定造型</h1>
+  <div class="views" id="views"><button class="chip on" data-v="day">每日</button><button class="chip" data-v="top">排行前 30</button></div>
   <div class="date"><button class="nav" id="prev" title="前一天">◀</button><input type="date" id="d"><button class="nav" id="next" title="後一天">▶</button><button class="chip" id="today">今天</button></div>
   <div class="chips" id="chips"></div>
   <span class="spacer"></span><a class="sheet" id="sheet" target="_blank">開啟紀錄表 ↗</a>
@@ -148,18 +192,42 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const pad=n=>String(n).padStart(2,'0');
 const iso=dt=>dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
 const W='日一二三四五六';
-let data=null, store='全部';
+let data=null, store='全部', view='day', topData=null;
 function shift(n){const p=$('#d').value.split('-').map(Number);const dt=new Date(p[0],p[1]-1,p[2]+n);$('#d').value=iso(dt);load();}
 $('#prev').onclick=()=>shift(-1); $('#next').onclick=()=>shift(1);
 $('#today').onclick=()=>{$('#d').value=iso(new Date());load();};
 $('#d').onchange=load;
 function load(){
+  if(view==='top'){loadTop();return;}
   $('#sum').textContent='載入中…'; $('#out').innerHTML='';
   google.script.run.withSuccessHandler(d=>{data=d;$('#sheet').href=d.sheet;render();})
     .withFailureHandler(e=>{$('#sum').textContent='';$('#out').innerHTML='<div class="err">讀取失敗：'+esc(e.message)+'</div>';})
     .adminDay($('#d').value);
 }
 function phone(p){p=String(p||'');return /^09\\d{8}$/.test(p)?p.replace(/(\\d{4})(\\d{3})(\\d{3})/,'$1-$2-$3'):p;}
+function loadTop(){
+  $('#sum').textContent='載入中…'; $('#out').innerHTML='';
+  google.script.run.withSuccessHandler(d=>{topData=d;renderTop();})
+    .withFailureHandler(e=>{$('#sum').textContent='';$('#out').innerHTML='<div class="err">讀取失敗：'+esc(e.message)+'</div>';})
+    .adminTop();
+}
+function renderTop(){
+  const d=topData;
+  $('#chips').innerHTML=['全部'].concat(d.stores).map(s=>'<button class="chip '+(s===store?'on':'')+'" data-s="'+esc(s)+'">'+esc(s)+'</button>').join('');
+  const stores=store==='全部'?d.stores:[store];
+  $('#sum').innerHTML='各店被客人指定最多的造型（前 30 名）・統計所有有效紀錄，不含已被取代或取消的單';
+  $('#out').innerHTML=stores.map(s=>{
+    const L=d.top[s]||[];
+    return '<div class="store">'+esc(s)+'<small>共 '+(d.orders[s]||0)+' 張有效指定單</small></div>'+
+      (L.length?'<div class="rank">'+L.map((x,i)=>'<div class="rk"><div class="ph">'+(x.img?'<img src="'+esc(x.img)+'" loading="lazy" alt="">':'')+
+        '<span class="no '+(i<3?'g':'')+'">'+(i+1)+'</span><span class="id">'+esc(x.id)+'</span></div>'+
+        '<div class="kp">保管人：'+esc(x.keeper||'未填')+'</div><div class="ct">被指定 '+x.count+' 次</div></div>').join('')+'</div>'
+       :'<div class="empty">還沒有指定紀錄</div>');
+  }).join('');
+}
+$('#views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||b.dataset.v===view)return;
+  view=b.dataset.v;document.querySelectorAll('#views .chip').forEach(c=>c.classList.toggle('on',c===b));
+  document.querySelector('.top').classList.toggle('top-mode',view==='top');load();});
 function isOk(x){return String(x.status||'').indexOf('已確認')===0;}
 function render(){
   const all=data.list, cnt={全部:all.length};
@@ -194,7 +262,7 @@ $('#out').addEventListener('click',e=>{
     .withFailureHandler(ex=>{b.disabled=false;b.textContent=on?'已確認':'改回未處理';err.textContent=ex.message;})
     .adminSetStatus(no,on);
 });
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){store=b.dataset.s;render();}});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){store=b.dataset.s;view==='top'?renderTop():render();}});
 document.addEventListener('error',e=>{const t=e.target;if(t.tagName==='IMG'&&t.src.indexOf('_t.webp')>0){t.src=t.src.replace('_t.webp','_s.jpg');}},true);
 $('#d').value=iso(new Date()); load();
 }
