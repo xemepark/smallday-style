@@ -113,6 +113,7 @@ img{display:block;max-width:100%}
 .done h2{font-family:var(--serif);margin:0 0 6px;font-size:24px}
 .done .msg{color:var(--ink2);font-size:14px}
 .done .msg .note{display:block;margin-top:8px;color:var(--bad);font-weight:500}
+.done .shot{margin:18px auto 0;max-width:420px;padding:14px 16px;border:2px solid var(--bad);border-radius:14px;background:#FFF4EF;color:var(--bad);font-weight:700;font-size:17px;line-height:1.6;text-align:center}
 .sum{background:var(--paper);border-radius:16px;padding:16px;margin:22px 0 16px;text-align:left;font-size:14px}
 .sum dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0 0 14px}
 .sum dt{color:var(--ink3)}.sum dd{margin:0}
@@ -211,7 +212,7 @@ img{display:block;max-width:100%}
     <div class="cfm-pk" id="sendPk"></div>
     <div class="cfm-info" id="sendInfo"></div>
     <div class="cfm-s cfm-red">實際道具與佈置可能依現場狀況略有不同</div>
-    <button type="button" class="btn block" id="sendOk">確認送出</button>
+    <button type="button" class="btn block" id="sendOk">確定</button>
     <button type="button" class="btn ghost block" id="sendNo">再看看</button>
   </div>
 </div>
@@ -220,7 +221,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.4.0';
+const VERSION = '4.4.1';
 const STORE = '台中店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taichung.json';   // 同步器產生，與網頁同站
@@ -732,6 +733,7 @@ function renderDone(item, st, err){
     <div class="ic">${head[0]}</div>
     <h2>${head[1]}</h2>
     <div class="msg">${head[2]}</div>
+    ${st === 'ok' ? '<div class="shot">請截取此畫面，回傳給小日子客服，<br>才算完成造型指定喔！</div>' : ''}
     <div class="sum">
       <dl>
         <dt>客戶姓名</dt><dd>${esc(item.name)}</dd>
