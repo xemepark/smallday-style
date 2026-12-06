@@ -9,7 +9,7 @@
  */
 const CFG = {
   API: 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec',
-  VERSION: '1.3.1',
+  VERSION: '1.3.2',
   RECORD_ID: '1q8_OA-m3ExcRL_VvX16u2iODZ-bHBpnUtlkVsEsm-NM',   // 新生兒造型選擇紀錄（三店）
   SITE: 'https://xemepark.github.io/smallday-style/',
   STORES: ['台北店', '楊梅店', '台中店'],
@@ -140,7 +140,7 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
 .ch h3{margin:0;font-size:16px}
 .ch span{font-size:13px;color:var(--ink3)}
 .tag{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--soft);color:var(--accent)}
-.cust{display:grid;grid-template-columns:180px 1fr;gap:12px;padding:10px 0;border-top:1px dashed var(--line)}
+.cust{display:grid;grid-template-columns:260px 1fr;gap:12px;padding:10px 0;border-top:1px dashed var(--line)}
 .cust:first-of-type{border-top:0}
 .who b{display:block;font-size:15px}
 .who div{font-size:13px;color:var(--ink2)}
@@ -171,6 +171,12 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
 .rk .id{position:absolute;left:6px;bottom:6px;font-size:11px;font-weight:600;color:#fff;background:rgba(40,33,30,.65);border-radius:5px;padding:2px 5px}
 .rk .kp{font-size:13px;margin-top:6px}
 .rk .ct{font-size:13px;color:var(--accent);font-weight:600}
+.who .l1{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.who .l1 b{display:inline;font-size:15px}
+.who .l1 span{font-size:13px;color:var(--ink2)}
+.who .l2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:6px}
+.who .l2 .st,.who .l2 .cf,.who .l2 .ab{margin-top:0}
+.who .l2 .ab{padding:4px 12px;font-size:12px}
 .dup{outline:3px solid var(--bad);outline-offset:-3px}
 .empty{text-align:center;color:var(--ink3);padding:60px 0}
 .err{color:var(--bad);text-align:center;padding:30px}
@@ -247,8 +253,8 @@ function render(){
     return '<div class="store">'+esc(s)+'<small>'+L.length+' 位・'+keys.length+' 間月子中心</small></div>'+keys.map(c=>{
       const g=centers[c];
       return '<div class="center"><div class="ch"><h3>'+esc(c)+'</h3><span>'+g.length+' 位客人</span></div>'+g.map(x=>
-        '<div class="cust"><div class="who"><b>'+esc(x.name)+'</b><div>'+esc(phone(x.phone))+'</div><div>單號 '+esc(x.no)+'</div>'+
-        '<span class="st '+(isOk(x)?'ok':String(x.status).indexOf('修改')>=0?'mod':'')+'">'+esc(x.status||'未處理')+'</span>'+(isOk(x)?'<div class="cf">'+esc(x.by||'')+(x.at?'・'+esc(String(x.at).slice(5)):'')+'</div><button class="ab undo" data-no="'+esc(x.no)+'" data-on="0">改回未處理</button>':'<button class="ab" data-no="'+esc(x.no)+'" data-on="1">已確認</button>')+'<div class="aerr"></div></div>'+
+        '<div class="cust"><div class="who"><div class="l1"><b>'+esc(x.name)+'</b><span>'+esc(phone(x.phone))+'</span><span>單號 '+esc(x.no)+'</span></div><div class="l2">'+
+        '<span class="st '+(isOk(x)?'ok':String(x.status).indexOf('修改')>=0?'mod':'')+'">'+esc(x.status||'未處理')+'</span>'+(isOk(x)?'<span class="cf">'+esc(x.by||'')+(x.at?'・'+esc(String(x.at).slice(5)):'')+'</span><button class="ab undo" data-no="'+esc(x.no)+'" data-on="0">改回未處理</button>':'<button class="ab" data-no="'+esc(x.no)+'" data-on="1">已確認</button>')+'</div><div class="aerr"></div></div>'+
         '<div class="picks">'+x.picks.map(pk=>'<div class="pk"><div class="ph '+(idCount[pk.id]>1?'dup':'')+'">'+(pk.img?'<img src="'+esc(pk.img)+'" loading="lazy" alt="">':'')+'<span class="id">'+esc(pk.id)+'</span></div><div class="nm">保管人：'+esc(pk.keeper||'未填')+'</div></div>').join('')+'</div></div>'
       ).join('')+'</div>';
     }).join('');
