@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小日子寫真館 楊梅店｜新生兒造型選擇</title>
-<meta name="description" content="小日子寫真館楊梅店新生兒寫真造型選擇 v4.4.8">
+<meta name="description" content="小日子寫真館楊梅店新生兒寫真造型選擇 v4.4.9">
 <style>
 :root{
   --bg:#FAF6F1; --paper:#FFFFFF; --ink:#3B3330; --ink2:#7A6E68; --ink3:#A89D96;
@@ -46,7 +46,9 @@ img{display:block;max-width:100%}
 .fld{margin-bottom:16px}
 .fld>label,.fld>.lbl{display:block;font-size:14px;color:var(--ink2);margin-bottom:6px}
 .fld em{color:var(--accent);font-style:normal}
-.fld .lhint{margin-left:8px;font-size:min(12px,3.1vw);color:var(--ink3);white-space:nowrap}
+.fld.row{display:grid;grid-template-columns:5.4em minmax(0,1fr);column-gap:10px;align-items:center}
+.fld.row>label{margin:0;white-space:nowrap}
+.fld.row>.hint{grid-column:2}
 .fld input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#FDFBF9;color:var(--ink);outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
 .fld input:focus{border-color:var(--accent);background:#fff}
 .fld.bad input,.fld.bad .seg{border-color:var(--bad)}
@@ -157,18 +159,19 @@ img{display:block;max-width:100%}
       <div class="steps"><span class="on">① 拍攝資料</span><span>② 挑選造型</span><span>③ 送出</span></div>
       <div class="warn">請務必填寫<b>正確的拍攝日期</b>與<b>聯絡電話</b>，<br>以免造型無法為您準備或無法聯繫您</div>
       <div class="prev" id="prev" hidden><span id="prevTxt"></span><button type="button" id="usePrev">帶入</button><button type="button" id="dropPrev" aria-label="不使用">✕</button></div>
-      <div class="fld" data-f="name"><label for="iName">客戶姓名 <em>*</em></label>
+      <div class="fld row" data-f="name"><label for="iName">客戶姓名 <em>*</em></label>
         <input id="iName" name="name" autocomplete="name" enterkeyhint="next" maxlength="30" placeholder="請輸入媽媽姓名"></div>
-      <div class="fld" data-f="phone"><label for="iPhone">聯絡電話 <em>*</em><span class="lhint">如造型有問題，我們會以此電話與您聯繫</span></label>
-        <input id="iPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" maxlength="14" placeholder="0912-345-678"></div>
+      <div class="fld row" data-f="phone"><label for="iPhone">聯絡電話 <em>*</em></label>
+        <input id="iPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" maxlength="14" placeholder="0912-345-678">
+        <div class="hint">如造型有問題，我們會以此電話與您聯繫</div></div>
       <div class="fld" data-f="date"><label for="iDate">拍攝日期 <em>*</em></label>
         <input id="iDate" name="date" type="date"></div>
-      <div class="fld" data-f="center" id="fCenter"><label for="iCenter">月子中心 <em>*</em></label>
+      <div class="fld row" data-f="center" id="fCenter"><label for="iCenter">月子中心 <em>*</em></label>
         <input id="iCenter" name="center" maxlength="40" enterkeyhint="done" placeholder="例如：○○產後護理之家"></div>
       <div class="err" id="eStart"></div>
       <button class="btn block">確認，開始挑選造型</button>
     </form>
-    <div class="ft">小日子寫真館 Smallday Photography · v4.4.8</div>
+    <div class="ft">小日子寫真館 Smallday Photography · v4.4.9</div>
   </div>
 </section>
 
@@ -221,7 +224,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.4.8';
+const VERSION = '4.4.9';
 const STORE = '楊梅店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-yangmei.json';   // 同步器產生，與網頁同站
