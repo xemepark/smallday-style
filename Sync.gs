@@ -15,7 +15,7 @@
  */
 
 const CFG = {
-  VERSION: '4.4.0',
+  VERSION: '4.5.0',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
@@ -30,8 +30,12 @@ const CFG = {
   PLACES: ['月子中心', '家中', '台北棚'],
   // 識別碼 = 電話_拍攝日期（同一客戶同一拍攝日視為同一筆；重送時舊筆標為「已被新單取代」）
   RECORD_HEAD: ['單號', '送出時間', '門市', '識別碼', '客戶姓名', '聯絡電話', '拍攝日期', '拍攝地點',
-                '月子中心名稱', '造型1', '造型2', '造型3', '處理狀態', '造型編號', '造型圖1', '造型圖2', '造型圖3'],
-  SUPERSEDED: '已被新單取代'
+                '月子中心名稱', '造型1', '造型2', '造型3', '處理狀態', '造型編號', '造型圖1', '造型圖2', '造型圖3', '確認人', '確認時間'],
+  SUPERSEDED: '已被新單取代',
+  // 內部頁「已確認」按鈕：只有員工名單（所有員工分頁的 Email）裡的帳號可以按
+  STAFF_ID: '1R_kRCUSyws5BJ7u0x6oRfv9f2CV4UUdhBNoVXhFklis',
+  STAFF_SHEET: '所有員工',
+  ADMIN_AUD: ''               // 內部頁身分權杖的 aud（留空＝不檢查）
 };
 const IMG_COLS = ['圖例一', '圖例二', '圖例三', '圖例四', '圖例五',
                   '圖例六', '圖例七', '圖例八', '圖例九', '圖例十'];
@@ -239,6 +243,7 @@ function takenIds_(bookings, pkey, selfKey) {
 function doPost(e) {
   try {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (b.action === 'status') return json_(setStatus_(b));
     if (b.action !== 'submit') return json_({ ok: false, error: 'unknown action' });
 
     const no = String(b.no || '').slice(0, 20);
@@ -293,6 +298,75 @@ function doPost(e) {
     return json_({ ok: true, no: no });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
+  }
+}
+
+/* =============== 內部頁：已確認 / 改回未處理 =============== */
+function verifyStaff_(idToken) {
+  const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(idToken || '')), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('登入驗證失敗，請重新整理頁面');
+  const t = JSON.parse(r.getContentText());
+  if (['accounts.google.com', 'https://accounts.google.com'].indexOf(t.iss) < 0 || String(t.email_verified) !== 'true') throw new Error('登入驗證失敗');
+  if (Number(t.exp) * 1000 < Date.now()) throw new Error('登入已過期，請重新整理頁面');
+  if (CFG.ADMIN_AUD && t.aud !== CFG.ADMIN_AUD) throw new Error('來源不正確');
+  const email = String(t.email || '').toLowerCase();
+  const staff = staff_();
+  if (!staff[email]) throw new Error('你的帳號（' + email + '）不在員工名單裡');
+  return { email: email, name: staff[email], aud: t.aud };
+}
+
+/** 員工名單：Email → 姓名（快取 10 分鐘） */
+function staff_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('staff');
+  if (hit) return JSON.parse(hit);
+  const range = encodeURIComponent("'" + CFG.STAFF_SHEET + "'!A:Z");
+  const v = gapi_('https://sheets.googleapis.com/v4/spreadsheets/' + CFG.STAFF_ID + '/values/' + range).values || [];
+  const head = (v.shift() || []).map(h => String(h).trim());
+  const ie = head.indexOf('Email'), inm = head.indexOf('姓名');
+  const map = {};
+  v.forEach(r => { const e = String(r[ie] || '').trim().toLowerCase(); if (e) map[e] = String(r[inm] || '').trim() || e; });
+  try { cache.put('staff', JSON.stringify(map), 600); } catch (err) {}
+  return map;
+}
+
+/** 紀錄表至少要有 19 欄（R 確認人、S 確認時間） */
+function ensureCols_(sid) {
+  if (P().getProperty('COLS19') === sid) return;
+  const p = sheetsApi_('get', sid, '?fields=sheets.properties').sheets[0].properties;
+  if (p.gridProperties.columnCount < 19)
+    sheetsApi_('post', sid, ':batchUpdate', { requests: [{ appendDimension: { sheetId: p.sheetId, dimension: 'COLUMNS', length: 19 - p.gridProperties.columnCount } }] });
+  sheetsApi_('put', sid, '/values/R1:S1?valueInputOption=RAW', { values: [['確認人', '確認時間']] });
+  P().setProperty('COLS19', sid);
+}
+
+function setStatus_(b) {
+  try {
+    const who = verifyStaff_(b.idToken);
+    const no = String(b.no || '');
+    if (!/^SD\d{6}-\w{4}$/.test(no)) return { ok: false, error: '單號格式錯誤' };
+    const on = b.set === 'confirm';
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      const sid = recordId_();
+      ensureCols_(sid);
+      const rows = sheetsApi_('get', sid, '/values/A:M').values || [];
+      const i = rows.findIndex((r, k) => k > 0 && r[0] === no);
+      if (i < 0) return { ok: false, error: '找不到這張單' };
+      if (rows[i][12] === CFG.SUPERSEDED) return { ok: false, error: '客人已重新選擇，請重新整理頁面' };
+      const now = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm');
+      const st = on ? '已確認' : '未處理';
+      sheetsApi_('post', sid, '/values:batchUpdate', { valueInputOption: 'RAW', data: [
+        { range: 'M' + (i + 1), values: [[st]] },
+        { range: 'R' + (i + 1) + ':S' + (i + 1), values: [[on ? who.name : '', on ? now : '']] }
+      ] });
+      return { ok: true, no: no, status: st, by: on ? who.name : '', at: on ? now : '', aud: who.aud };
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (err) {
+    return { ok: false, error: String(err && err.message || err) };
   }
 }
 
