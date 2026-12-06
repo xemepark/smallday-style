@@ -54,6 +54,8 @@ img{display:block;max-width:100%}
 .seg button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-d);font-weight:600}
 .reveal{animation:rv .25s ease}
 @keyframes rv{from{opacity:0;transform:translateY(-4px)}}
+.warn{margin:0 0 16px;padding:10px 12px;border:1.5px solid var(--bad);border-radius:12px;background:#FFF4EF;color:var(--bad);font-size:14px;line-height:1.6;text-align:center}
+.warn b{font-weight:700}
 .hint{font-size:12px;color:var(--ink3);margin-top:5px}
 .notice{max-width:1080px;margin:10px auto 0;padding:10px 14px;border-radius:12px;background:#FBEFE6;color:#A3593A;font-size:13.5px}
 .err{color:var(--bad);font-size:13px;min-height:20px;margin:-4px 0 10px}
@@ -155,6 +157,7 @@ img{display:block;max-width:100%}
   <div class="start">
     <form class="panel" id="fStart" novalidate>
       <div class="steps"><span class="on">① 拍攝資料</span><span>② 挑選造型</span><span>③ 送出</span></div>
+      <div class="warn">請務必填寫<b>正確的拍攝日期</b>與<b>聯絡電話</b>，<br>以免造型無法為您準備或無法聯繫您</div>
       <div class="prev" id="prev" hidden><span id="prevTxt"></span><button type="button" id="usePrev">帶入</button><button type="button" id="dropPrev" aria-label="不使用">✕</button></div>
       <div class="fld" data-f="name"><label for="iName">客戶姓名 <em>*</em></label>
         <input id="iName" name="name" autocomplete="name" enterkeyhint="next" maxlength="30" placeholder="請輸入媽媽姓名"></div>
@@ -221,7 +224,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.4.5';
+const VERSION = '4.4.6';
 const STORE = '楊梅店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-yangmei.json';   // 同步器產生，與網頁同站
