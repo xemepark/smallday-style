@@ -9,7 +9,7 @@
  */
 const CFG = {
   API: 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec',
-  VERSION: '1.3.0',
+  VERSION: '1.3.1',
   RECORD_ID: '1q8_OA-m3ExcRL_VvX16u2iODZ-bHBpnUtlkVsEsm-NM',   // 新生兒造型選擇紀錄（三店）
   SITE: 'https://xemepark.github.io/smallday-style/',
   STORES: ['台北店', '楊梅店', '台中店'],
@@ -162,7 +162,7 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
 .views .chip{border:0;background:transparent;padding:6px 14px}
 .views .chip.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .top-mode .date{display:none}
-.rank{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;background:var(--paper);border-radius:16px;padding:14px;margin:10px 0}
+.rank{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;background:var(--paper);border-radius:16px;padding:14px;margin:10px 0}
 .rk{position:relative}
 .rk .ph{position:relative;aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:#efe7df}
 .rk img{width:100%;height:100%;object-fit:cover;display:block}
@@ -175,7 +175,7 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
 .empty{text-align:center;color:var(--ink3);padding:60px 0}
 .err{color:var(--bad);text-align:center;padding:30px}
 .legend{font-size:12px;color:var(--ink3)}
-@media(max-width:600px){.cust{grid-template-columns:1fr}.pk{width:30%}}
+@media(max-width:600px){.cust{grid-template-columns:1fr}.pk{width:30%}.rank{grid-template-columns:repeat(3,1fr);gap:8px;padding:10px}.rk .kp,.rk .ct{font-size:11px}.rk .kp{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk .no{min-width:22px;height:22px;font-size:11px;left:4px;top:4px}.rk .id{font-size:10px;left:4px;bottom:4px}}
 </style></head><body>
 <div class="top"><div class="row">
   <h1>每日指定造型</h1>
