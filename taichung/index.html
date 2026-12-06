@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小日子寫真館 台中店｜新生兒造型選擇</title>
-<meta name="description" content="小日子寫真館台中店新生兒寫真造型選擇 v4.4.10">
+<meta name="description" content="小日子寫真館台中店新生兒寫真造型選擇 v4.4.11">
 <style>
 :root{
   --bg:#FAF6F1; --paper:#FFFFFF; --ink:#3B3330; --ink2:#7A6E68; --ink3:#A89D96;
@@ -49,6 +49,8 @@ img{display:block;max-width:100%}
 .fld.row{display:grid;grid-template-columns:5.4em minmax(0,1fr);column-gap:10px;align-items:center}
 .fld.row>label{margin:0;white-space:nowrap}
 .fld.row>.hint{grid-column:2}
+.fld.row input[type=date]{text-align:left;min-width:0}
+.fld.row input[type=date]::-webkit-date-and-time-value{text-align:left}
 .fld input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#FDFBF9;color:var(--ink);outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
 .fld input:focus{border-color:var(--accent);background:#fff}
 .fld.bad input,.fld.bad .seg{border-color:var(--bad)}
@@ -164,14 +166,14 @@ img{display:block;max-width:100%}
       <div class="fld row" data-f="phone"><label for="iPhone">聯絡電話 <em>*</em></label>
         <input id="iPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" maxlength="14" placeholder="0912-345-678">
         <div class="hint">如造型有問題，我們會以此電話與您聯繫</div></div>
-      <div class="fld" data-f="date"><label for="iDate">拍攝日期 <em>*</em></label>
+      <div class="fld row" data-f="date"><label for="iDate">拍攝日期 <em>*</em></label>
         <input id="iDate" name="date" type="date"></div>
       <div class="fld row" data-f="center" id="fCenter"><label for="iCenter">月中/地點 <em>*</em></label>
         <input id="iCenter" name="center" maxlength="40" enterkeyhint="done" placeholder="例如：○○產後護理之家"></div>
       <div class="err" id="eStart"></div>
       <button class="btn block">確認，開始挑選造型</button>
     </form>
-    <div class="ft">小日子寫真館 Smallday Photography · v4.4.10</div>
+    <div class="ft">小日子寫真館 Smallday Photography · v4.4.11</div>
   </div>
 </section>
 
@@ -224,7 +226,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.4.10';
+const VERSION = '4.4.11';
 const STORE = '台中店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taichung.json';   // 同步器產生，與網頁同站
