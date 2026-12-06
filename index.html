@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小日子寫真館 台北店｜新生兒造型選擇</title>
-<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v4.4.7">
+<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v4.4.8">
 <style>
 :root{
   --bg:#FAF6F1; --paper:#FFFFFF; --ink:#3B3330; --ink2:#7A6E68; --ink3:#A89D96;
@@ -46,6 +46,7 @@ img{display:block;max-width:100%}
 .fld{margin-bottom:16px}
 .fld>label,.fld>.lbl{display:block;font-size:14px;color:var(--ink2);margin-bottom:6px}
 .fld em{color:var(--accent);font-style:normal}
+.fld .lhint{margin-left:8px;font-size:min(12px,3.1vw);color:var(--ink3);white-space:nowrap}
 .fld input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#FDFBF9;color:var(--ink);outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
 .fld input:focus{border-color:var(--accent);background:#fff}
 .fld.bad input,.fld.bad .seg{border-color:var(--bad)}
@@ -149,7 +150,6 @@ img{display:block;max-width:100%}
 <!-- 步驟一：填資料 -->
 <section id="vStart">
   <header class="hd">
-    <div class="brand">SMALLDAY</div>
     <h1>小日子寫真館新生兒造型選擇</h1>
   </header>
   <div class="start">
@@ -159,9 +159,8 @@ img{display:block;max-width:100%}
       <div class="prev" id="prev" hidden><span id="prevTxt"></span><button type="button" id="usePrev">帶入</button><button type="button" id="dropPrev" aria-label="不使用">✕</button></div>
       <div class="fld" data-f="name"><label for="iName">客戶姓名 <em>*</em></label>
         <input id="iName" name="name" autocomplete="name" enterkeyhint="next" maxlength="30" placeholder="請輸入媽媽姓名"></div>
-      <div class="fld" data-f="phone"><label for="iPhone">聯絡電話 <em>*</em></label>
-        <input id="iPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" maxlength="14" placeholder="0912-345-678">
-        <div class="hint">如造型有問題，我們會以此電話與您聯繫</div></div>
+      <div class="fld" data-f="phone"><label for="iPhone">聯絡電話 <em>*</em><span class="lhint">如造型有問題，我們會以此電話與您聯繫</span></label>
+        <input id="iPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" maxlength="14" placeholder="0912-345-678"></div>
       <div class="fld" data-f="date"><label for="iDate">拍攝日期 <em>*</em></label>
         <input id="iDate" name="date" type="date"></div>
       <div class="fld" data-f="center" id="fCenter"><label for="iCenter">月子中心 <em>*</em></label>
@@ -169,7 +168,7 @@ img{display:block;max-width:100%}
       <div class="err" id="eStart"></div>
       <button class="btn block">確認，開始挑選造型</button>
     </form>
-    <div class="ft">小日子寫真館 Smallday Photography · v4.4.7</div>
+    <div class="ft">小日子寫真館 Smallday Photography · v4.4.8</div>
   </div>
 </section>
 
@@ -222,7 +221,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.4.7';
+const VERSION = '4.4.8';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
