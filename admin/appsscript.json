@@ -9,5 +9,14 @@
   "webapp": {
     "executeAs": "USER_ACCESSING",
     "access": "ANYONE"
+  },
+  "dependencies": {
+    "enabledAdvancedServices": [
+      {
+        "userSymbol": "Sheets",
+        "serviceId": "sheets",
+        "version": "v4"
+      }
+    ]
   }
 }

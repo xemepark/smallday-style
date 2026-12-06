@@ -8,7 +8,7 @@
  *   - 造型縮圖對照從公開的 GitHub 資料讀取，不需要碰造型資料庫
  */
 const CFG = {
-  VERSION: '1.0.0',
+  VERSION: '1.0.1',
   RECORD_ID: '1q8_OA-m3ExcRL_VvX16u2iODZ-bHBpnUtlkVsEsm-NM',   // 新生兒造型選擇紀錄（三店）
   SITE: 'https://xemepark.github.io/smallday-style/',
   STORES: ['台北店', '楊梅店', '台中店'],
@@ -44,12 +44,14 @@ function imageMap_() {
 /** 某天三家店的指定造型（用打開者自己的權限讀紀錄表） */
 function adminDay(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) throw new Error('日期格式錯誤');
-  const r = UrlFetchApp.fetch('https://sheets.googleapis.com/v4/spreadsheets/' + CFG.RECORD_ID + '/values/A:Q',
-    { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
-  const code = r.getResponseCode();
-  if (code === 403 || code === 404) throw new Error('沒有權限：請管理員把「新生兒造型選擇紀錄（三店）」分享給你的 Google 帳號');
-  if (code >= 300) throw new Error('讀取失敗（' + code + '）');
-  const rows = JSON.parse(r.getContentText()).values || [];
+  let rows;
+  try {
+    rows = Sheets.Spreadsheets.Values.get(CFG.RECORD_ID, 'A:Q', { valueRenderOption: 'FORMATTED_VALUE' }).values || [];
+  } catch (e) {
+    const m = String(e && e.message || e);
+    if (/permission|權限|not found|找不到|caller does not have/i.test(m)) throw new Error('沒有權限：請管理員把「新生兒造型選擇紀錄（三店）」分享給你的 Google 帳號');
+    throw new Error('讀取失敗：' + m);
+  }
   const d = String(date).replace(/\D/g, '');
   const img = imageMap_();
   const list = [];
