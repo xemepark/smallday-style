@@ -221,7 +221,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.4.1';
+const VERSION = '4.4.2';
 const STORE = '台中店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taichung.json';   // 同步器產生，與網頁同站
@@ -588,6 +588,11 @@ fStart.addEventListener('submit', async e => {
     const first = fStart.querySelector(`[name="${miss[0][0]}"]`); if (first) first.focus();
     return;
   }
+  if (daysFromToday(c.date) < 1){
+    markBad('date', true);
+    $('#eStart').textContent = '拍攝日期只能選明天（含）以後的日期';
+    fStart.date.focus(); return;
+  }
   if (!(await confirmDate(c.date))){ fStart.date.focus(); return; }
   S.cust = c; ls.set('cust', c);
   const btn = fStart.querySelector('.btn'), label = btn.textContent;
@@ -601,6 +606,15 @@ fStart.addEventListener('submit', async e => {
   $('#notice').hidden = true;
   goPick();
 });
+/* 距今天幾天（今天 = 0）；拍攝日期最早只能選明天 */
+function daysFromToday(d){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); if (!m) return -1;
+  const t = new Date(); t.setHours(0,0,0,0);
+  return Math.round((new Date(+m[1], m[2]-1, +m[3]) - t) / 86400000);
+}
+(function(){ const t = new Date(); t.setDate(t.getDate() + 1);
+  const iso = t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' + String(t.getDate()).padStart(2,'0');
+  const el = document.getElementById('iDate'); if (el) el.min = iso; })();
 /* 拍攝日期確認視窗：大字顯示完整日期與星期，過去或太遠的日期另外提醒 */
 function confirmDate(d){
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); if (!m) return Promise.resolve(false);
