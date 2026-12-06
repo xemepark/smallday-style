@@ -15,7 +15,7 @@
  */
 
 const CFG = {
-  VERSION: '4.5.1',
+  VERSION: '4.5.2',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
@@ -259,6 +259,8 @@ function doPost(e) {
     if (!name) return json_({ ok: false, error: '請填寫客戶姓名' });
     if (!/^09\d{8}$/.test(phone) && !/^0[2-8]\d{7,8}$/.test(phone)) return json_({ ok: false, error: '聯絡電話不正確' });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json_({ ok: false, error: '拍攝日期不正確' });
+    const tomorrow = Utilities.formatDate(new Date(Date.now() + 86400000), 'Asia/Taipei', 'yyyy-MM-dd');
+    if (date < tomorrow) return json_({ ok: false, error: '拍攝日期只能選明天（含）以後的日期' });
     if (CFG.PLACES.indexOf(place) < 0) return json_({ ok: false, error: '請選擇拍攝地點' });
     if (place === '月子中心' && !center) return json_({ ok: false, error: '請填寫月子中心名稱' });
     if (picks.length < 1 || picks.length > CFG.MAX_PICK) return json_({ ok: false, error: '請選擇 1～' + CFG.MAX_PICK + ' 個造型' });
