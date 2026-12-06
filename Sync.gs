@@ -15,7 +15,7 @@
  */
 
 const CFG = {
-  VERSION: '4.3.0',
+  VERSION: '4.4.0',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
@@ -61,7 +61,7 @@ function exportAll_(fresh) {
       if (keys.every(k => got[k])) return JSON.parse(keys.map(k => got[k]).join(''));
     }
   }
-  const styles = readStyles_().map(s => ({ id: s.id, store: s.store, name: s.name, color: s.color, img: s.fids }));
+  const styles = readStyles_().map(s => ({ id: s.id, store: s.store, name: s.name, color: s.color, keeper: s.keeper, img: s.fids }));
   const data = { styles: styles };
   const str = JSON.stringify(data), size = 90000, put = {};
   let i = 0;
@@ -116,7 +116,7 @@ function readStyles_() {
     const fid = imgIdx.map(i => (i >= 0 ? String(r[i] || '').trim() : ''))
       .filter(Boolean).map(p => map[p.split('/').pop()]).filter(Boolean)[0];
     if (!fid) return;
-    out.push({ id: id, store: get(r, '所在地'), name: get(r, '名稱'), color: get(r, '主色系'), fids: [fid] });
+    out.push({ id: id, store: get(r, '所在地'), name: get(r, '名稱'), color: get(r, '主色系'), keeper: get(r, '保管人'), fids: [fid] });
   });
   return out;
 }
