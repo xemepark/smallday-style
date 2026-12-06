@@ -221,7 +221,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.4.4';
+const VERSION = '4.4.5';
 const STORE = '楊梅店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-yangmei.json';   // 同步器產生，與網頁同站
@@ -727,7 +727,6 @@ function confirmSend(){
 }
 $('#sendBtn').addEventListener('click', async () => {
   if (!S.list.length) return;
-  if (!(await confirmSend())) return;
   const item = { action:'submit', v:VERSION, no:newNo(), store:STORE,
     name:S.cust.name, phone:S.cust.phone, date:S.cust.date, place:S.cust.place, center:S.cust.center,
     startedAt:S.cust.startedAt || Date.now(),
