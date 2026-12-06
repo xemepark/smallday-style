@@ -8,7 +8,7 @@
  *   - 造型縮圖對照從公開的 GitHub 資料讀取，不需要碰造型資料庫
  */
 const CFG = {
-  VERSION: '1.0.1',
+  VERSION: '1.1.0',
   RECORD_ID: '1q8_OA-m3ExcRL_VvX16u2iODZ-bHBpnUtlkVsEsm-NM',   // 新生兒造型選擇紀錄（三店）
   SITE: 'https://xemepark.github.io/smallday-style/',
   STORES: ['台北店', '楊梅店', '台中店'],
@@ -25,7 +25,7 @@ function doGet() {
 /** 造型編號 → 縮圖檔案（公開資料，快取 10 分鐘） */
 function imageMap_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('imgmap');
+  const hit = cache.get('imgmap2');
   if (hit) return JSON.parse(hit);
   const map = {};
   CFG.STORES.forEach(st => {
@@ -33,11 +33,11 @@ function imageMap_() {
       const r = UrlFetchApp.fetch(CFG.SITE + 'data/' + CFG.DATA[st] + '?t=' + Date.now(), { muteHttpExceptions: true });
       if (r.getResponseCode() !== 200) return;
       JSON.parse(r.getContentText()).styles.forEach(s => {
-        if (s.img && s.img[0]) map[s.id] = s.img[0] + (s.t ? '_t.webp' : '_s.jpg');
+        map[s.id] = { img: s.img && s.img[0] ? s.img[0] + (s.t ? '_t.webp' : '_s.jpg') : '', keeper: s.keeper || '' };
       });
     } catch (err) {}
   });
-  try { cache.put('imgmap', JSON.stringify(map), 600); } catch (err) {}
+  try { cache.put('imgmap2', JSON.stringify(map), 600); } catch (err) {}
   return map;
 }
 
@@ -61,11 +61,10 @@ function adminDay(date) {
     if (st === CFG.SUPERSEDED || st.indexOf('取消') === 0) return;
     if (String(row[6] || '').replace(/\D/g, '') !== d) return;
     const ids = String(row[13] || '').split(',').filter(Boolean);
-    const names = [row[9], row[10], row[11]].map(x => String(x || '').replace(/（[^（）]*）$/, ''));
     list.push({
       no: row[0], time: row[1], store: row[2], name: row[4], phone: row[5], center: row[8] || row[7] || '',
       status: st,
-      picks: ids.map((id, k) => ({ id: id, name: names[k] || '', img: img[id] ? CFG.SITE + 'img/' + img[id] : '' }))
+      picks: ids.map(id => ({ id: id, keeper: img[id] ? img[id].keeper : '', img: img[id] && img[id].img ? CFG.SITE + 'img/' + img[id].img : '' }))
     });
   });
   return { date: date, stores: CFG.STORES, list: list, sheet: 'https://docs.google.com/spreadsheets/d/' + CFG.RECORD_ID };
@@ -162,7 +161,7 @@ function render(){
       return '<div class="center"><div class="ch"><h3>'+esc(c)+'</h3><span>'+g.length+' 位客人</span></div>'+g.map(x=>
         '<div class="cust"><div class="who"><b>'+esc(x.name)+'</b><div>'+esc(phone(x.phone))+'</div><div>單號 '+esc(x.no)+'</div>'+
         '<span class="st '+(String(x.status).indexOf('修改')>=0?'mod':'')+'">'+esc(x.status||'未處理')+'</span></div>'+
-        '<div class="picks">'+x.picks.map(pk=>'<div class="pk"><div class="ph '+(idCount[pk.id]>1?'dup':'')+'">'+(pk.img?'<img src="'+esc(pk.img)+'" loading="lazy" alt="">':'')+'<span class="id">'+esc(pk.id)+'</span></div><div class="nm">'+esc(pk.name)+'</div></div>').join('')+'</div></div>'
+        '<div class="picks">'+x.picks.map(pk=>'<div class="pk"><div class="ph '+(idCount[pk.id]>1?'dup':'')+'">'+(pk.img?'<img src="'+esc(pk.img)+'" loading="lazy" alt="">':'')+'<span class="id">'+esc(pk.id)+'</span></div><div class="nm">保管人：'+esc(pk.keeper||'未填')+'</div></div>').join('')+'</div></div>'
       ).join('')+'</div>';
     }).join('');
   }).join('');
