@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小日子寫真館 台中店｜新生兒造型選擇</title>
-<meta name="description" content="小日子寫真館台中店新生兒寫真造型選擇 v4.4.0">
+<meta name="description" content="小日子寫真館台中店新生兒寫真造型選擇 v4.4.7">
 <style>
 :root{
   --bg:#FAF6F1; --paper:#FFFFFF; --ink:#3B3330; --ink2:#7A6E68; --ink3:#A89D96;
@@ -27,7 +27,7 @@ img{display:block;max-width:100%}
 .hd{padding:calc(26px + env(safe-area-inset-top)) 20px 4px;text-align:center}
 .brand{font-family:var(--serif);letter-spacing:.42em;font-size:12px;color:var(--accent);margin-bottom:6px;padding-left:.42em}
 .storetag{display:inline-block;font-size:12px;letter-spacing:.2em;color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:2px 12px 2px 14px;margin-bottom:10px;background:var(--paper)}
-.hd h1{font-family:var(--serif);font-weight:600;font-size:24px;margin:0;letter-spacing:.06em}
+.hd h1{font-family:var(--serif);font-weight:600;font-size:min(24px,6.2vw);margin:0;letter-spacing:.04em;white-space:nowrap}
 .hd p{margin:8px 0 0;color:var(--ink2);font-size:14px}
 .hd p b{color:var(--accent-d)}
 
@@ -150,9 +150,7 @@ img{display:block;max-width:100%}
 <section id="vStart">
   <header class="hd">
     <div class="brand">SMALLDAY</div>
-    <div class="storetag">台中店</div>
-    <h1>新生兒造型選擇</h1>
-    <p>請先填寫拍攝資料，再挑選喜歡的造型（<b>最多 3 個</b>）</p>
+    <h1>小日子寫真館新生兒造型選擇</h1>
   </header>
   <div class="start">
     <form class="panel" id="fStart" novalidate>
@@ -171,7 +169,7 @@ img{display:block;max-width:100%}
       <div class="err" id="eStart"></div>
       <button class="btn block">確認，開始挑選造型</button>
     </form>
-    <div class="ft">小日子寫真館 Smallday Photography · v4.4.0</div>
+    <div class="ft">小日子寫真館 Smallday Photography · v4.4.7</div>
   </div>
 </section>
 
@@ -224,7 +222,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.4.6';
+const VERSION = '4.4.7';
 const STORE = '台中店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taichung.json';   // 同步器產生，與網頁同站
