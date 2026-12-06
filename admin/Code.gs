@@ -8,7 +8,8 @@
  *   - 造型縮圖對照從公開的 GitHub 資料讀取，不需要碰造型資料庫
  */
 const CFG = {
-  VERSION: '1.1.0',
+  API: 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec',
+  VERSION: '1.2.0',
   RECORD_ID: '1q8_OA-m3ExcRL_VvX16u2iODZ-bHBpnUtlkVsEsm-NM',   // 新生兒造型選擇紀錄（三店）
   SITE: 'https://xemepark.github.io/smallday-style/',
   STORES: ['台北店', '楊梅店', '台中店'],
@@ -46,7 +47,7 @@ function adminDay(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) throw new Error('日期格式錯誤');
   let rows;
   try {
-    rows = Sheets.Spreadsheets.Values.get(CFG.RECORD_ID, 'A:Q', { valueRenderOption: 'FORMATTED_VALUE' }).values || [];
+    rows = Sheets.Spreadsheets.Values.get(CFG.RECORD_ID, 'A:S', { valueRenderOption: 'FORMATTED_VALUE' }).values || [];
   } catch (e) {
     const m = String(e && e.message || e);
     if (/permission|權限|not found|找不到|caller does not have/i.test(m)) throw new Error('沒有權限：請管理員把「新生兒造型選擇紀錄（三店）」分享給你的 Google 帳號');
@@ -63,11 +64,23 @@ function adminDay(date) {
     const ids = String(row[13] || '').split(',').filter(Boolean);
     list.push({
       no: row[0], time: row[1], store: row[2], name: row[4], phone: row[5], center: row[8] || row[7] || '',
-      status: st,
+      status: st, by: row[17] || '', at: row[18] || '',
       picks: ids.map(id => ({ id: id, keeper: img[id] ? img[id].keeper : '', img: img[id] && img[id].img ? CFG.SITE + 'img/' + img[id].img : '' }))
     });
   });
   return { date: date, stores: CFG.STORES, list: list, sheet: 'https://docs.google.com/spreadsheets/d/' + CFG.RECORD_ID };
+}
+
+/** 已確認 / 改回未處理：用打開者的 Google 身分權杖，交給後台驗證是否為員工後寫入 */
+function adminSetStatus(no, on) {
+  const token = ScriptApp.getIdentityToken();
+  if (!token) throw new Error('無法取得登入身分，請重新整理頁面');
+  const r = UrlFetchApp.fetch(CFG.API, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({ action: 'status', no: String(no), set: on ? 'confirm' : 'undo', idToken: token }) });
+  let d;
+  try { d = JSON.parse(r.getContentText()); } catch (e) { throw new Error('後台沒有回應（' + r.getResponseCode() + '）'); }
+  if (!d.ok) throw new Error(d.error || '更新失敗');
+  return d;
 }
 
 const ADMIN_HTML = `<!DOCTYPE html>
@@ -108,6 +121,12 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
 .pk .ph{position:relative;aspect-ratio:4/5;border-radius:9px;overflow:hidden;background:#efe7df}
 .pk img{width:100%;height:100%;object-fit:cover;display:block}
 .pk .id{position:absolute;left:4px;bottom:4px;font-size:11px;font-weight:600;color:#fff;background:rgba(40,33,30,.65);border-radius:5px;padding:2px 5px}
+.ab{margin-top:8px;padding:7px 14px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:#fff}
+.ab.undo{background:#fff;color:var(--ink2);border-color:var(--line)}
+.ab:disabled{opacity:.5}
+.cf{font-size:12px;color:var(--ok);margin-top:6px}
+.aerr{font-size:12px;color:var(--bad);margin-top:4px}
+.st.ok{background:#E6EFE6;color:var(--ok)}
 .pk .nm{font-size:12px;color:var(--ink2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dup{outline:3px solid var(--bad);outline-offset:-3px}
 .empty{text-align:center;color:var(--ink3);padding:60px 0}
@@ -141,6 +160,7 @@ function load(){
     .adminDay($('#d').value);
 }
 function phone(p){p=String(p||'');return /^09\\d{8}$/.test(p)?p.replace(/(\\d{4})(\\d{3})(\\d{3})/,'$1-$2-$3'):p;}
+function isOk(x){return String(x.status||'').indexOf('已確認')===0;}
 function render(){
   const all=data.list, cnt={全部:all.length};
   data.stores.forEach(s=>cnt[s]=all.filter(x=>x.store===s).length);
@@ -160,12 +180,20 @@ function render(){
       const g=centers[c];
       return '<div class="center"><div class="ch"><h3>'+esc(c)+'</h3><span>'+g.length+' 位客人</span></div>'+g.map(x=>
         '<div class="cust"><div class="who"><b>'+esc(x.name)+'</b><div>'+esc(phone(x.phone))+'</div><div>單號 '+esc(x.no)+'</div>'+
-        '<span class="st '+(String(x.status).indexOf('修改')>=0?'mod':'')+'">'+esc(x.status||'未處理')+'</span></div>'+
+        '<span class="st '+(isOk(x)?'ok':String(x.status).indexOf('修改')>=0?'mod':'')+'">'+esc(x.status||'未處理')+'</span>'+(isOk(x)?'<div class="cf">'+esc(x.by||'')+(x.at?'・'+esc(String(x.at).slice(5)):'')+'</div><button class="ab undo" data-no="'+esc(x.no)+'" data-on="0">改回未處理</button>':'<button class="ab" data-no="'+esc(x.no)+'" data-on="1">已確認</button>')+'<div class="aerr"></div></div>'+
         '<div class="picks">'+x.picks.map(pk=>'<div class="pk"><div class="ph '+(idCount[pk.id]>1?'dup':'')+'">'+(pk.img?'<img src="'+esc(pk.img)+'" loading="lazy" alt="">':'')+'<span class="id">'+esc(pk.id)+'</span></div><div class="nm">保管人：'+esc(pk.keeper||'未填')+'</div></div>').join('')+'</div></div>'
       ).join('')+'</div>';
     }).join('');
   }).join('');
 }
+$('#out').addEventListener('click',e=>{
+  const b=e.target.closest('.ab');if(!b||b.disabled)return;
+  const no=b.dataset.no,on=b.dataset.on==='1',err=b.parentNode.querySelector('.aerr');
+  b.disabled=true;b.textContent='處理中…';err.textContent='';
+  google.script.run.withSuccessHandler(r=>{const x=data.list.find(y=>y.no===no);if(x){x.status=r.status;x.by=r.by;x.at=r.at;}render();})
+    .withFailureHandler(ex=>{b.disabled=false;b.textContent=on?'已確認':'改回未處理';err.textContent=ex.message;})
+    .adminSetStatus(no,on);
+});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){store=b.dataset.s;render();}});
 document.addEventListener('error',e=>{const t=e.target;if(t.tagName==='IMG'&&t.src.indexOf('_t.webp')>0){t.src=t.src.replace('_t.webp','_s.jpg');}},true);
 $('#d').value=iso(new Date()); load();
