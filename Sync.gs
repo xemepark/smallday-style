@@ -15,7 +15,7 @@
  */
 
 const CFG = {
-  VERSION: '4.5.0',
+  VERSION: '4.5.1',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
@@ -302,13 +302,15 @@ function doPost(e) {
 }
 
 /* =============== 內部頁：已確認 / 改回未處理 =============== */
-function verifyStaff_(idToken) {
-  const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(idToken || '')), { muteHttpExceptions: true });
+function verifyStaff_(accessToken) {
+  // 用打開內部頁那個人的 Google 存取權杖，向 Google 查出他的 Email
+  const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(String(accessToken || '')), { muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) throw new Error('登入驗證失敗，請重新整理頁面');
   const t = JSON.parse(r.getContentText());
-  if (['accounts.google.com', 'https://accounts.google.com'].indexOf(t.iss) < 0 || String(t.email_verified) !== 'true') throw new Error('登入驗證失敗');
-  if (Number(t.exp) * 1000 < Date.now()) throw new Error('登入已過期，請重新整理頁面');
-  if (CFG.ADMIN_AUD && t.aud !== CFG.ADMIN_AUD) throw new Error('來源不正確');
+  if (String(t.email_verified) !== 'true' || !t.email) throw new Error('登入驗證失敗（拿不到 Email）');
+  if (Number(t.expires_in) <= 0) throw new Error('登入已過期，請重新整理頁面');
+  if (CFG.ADMIN_AUD && (t.azp || t.aud) !== CFG.ADMIN_AUD) throw new Error('來源不正確');
+  t.aud = t.azp || t.aud;
   const email = String(t.email || '').toLowerCase();
   const staff = staff_();
   if (!staff[email]) throw new Error('你的帳號（' + email + '）不在員工名單裡');
@@ -342,7 +344,7 @@ function ensureCols_(sid) {
 
 function setStatus_(b) {
   try {
-    const who = verifyStaff_(b.idToken);
+    const who = verifyStaff_(b.accessToken);
     const no = String(b.no || '');
     if (!/^SD\d{6}-\w{4}$/.test(no)) return { ok: false, error: '單號格式錯誤' };
     const on = b.set === 'confirm';
