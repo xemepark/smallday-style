@@ -15,7 +15,7 @@
  */
 
 const CFG = {
-  VERSION: '4.5.3',
+  VERSION: '4.5.4',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
@@ -260,8 +260,11 @@ function doPost(e) {
     if (!/^09\d{8}$/.test(phone) && !/^0[2-8]\d{7,8}$/.test(phone)) return json_({ ok: false, error: '聯絡電話不正確' });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json_({ ok: false, error: '拍攝日期不正確' });
     // 隔天的造型最晚前一天下午 5:30 前指定：5:30 前最早明天，之後最早後天
-    const add = Utilities.formatDate(new Date(), 'Asia/Taipei', 'HHmm') < '1730' ? 1 : 2;
-    const earliest = Utilities.formatDate(new Date(Date.now() + add * 86400000), 'Asia/Taipei', 'yyyy-MM-dd');
+    // 以客人填完基本資料按確認的時間（startedAt）為準；不合理的時間（未來或 3 小時前）改用現在
+    const now = Date.now(), st = Number(b.startedAt);
+    const ref = st && st <= now + 60000 && st >= now - 3 * 3600000 ? st : now;
+    const add = Utilities.formatDate(new Date(ref), 'Asia/Taipei', 'HHmm') < '1730' ? 1 : 2;
+    const earliest = Utilities.formatDate(new Date(ref + add * 86400000), 'Asia/Taipei', 'yyyy-MM-dd');
     if (date < earliest) return json_({ ok: false, error: '隔天的造型請在前一天下午 5:30 前指定，目前最早可選 ' + earliest.replace(/-/g, '/') });
     if (CFG.PLACES.indexOf(place) < 0) return json_({ ok: false, error: '請選擇拍攝地點' });
     if (place === '月子中心' && !center) return json_({ ok: false, error: '請填寫月子中心名稱' });

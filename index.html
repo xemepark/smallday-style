@@ -221,7 +221,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.4.3';
+const VERSION = '4.4.4';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
@@ -595,6 +595,7 @@ fStart.addEventListener('submit', async e => {
     fStart.date.min = minD; fStart.date.focus(); return;
   }
   if (!(await confirmDate(c.date))){ fStart.date.focus(); return; }
+  c.startedAt = Date.now();   // 填完基本資料按確認的時間：5:30 截止以這個時間為準
   S.cust = c; ls.set('cust', c);
   const btn = fStart.querySelector('.btn'), label = btn.textContent;
   btn.disabled = true; btn.textContent = '確認造型檔期中…';
@@ -729,6 +730,7 @@ $('#sendBtn').addEventListener('click', async () => {
   if (!(await confirmSend())) return;
   const item = { action:'submit', v:VERSION, no:newNo(), store:STORE,
     name:S.cust.name, phone:S.cust.phone, date:S.cust.date, place:S.cust.place, center:S.cust.center,
+    startedAt:S.cust.startedAt || Date.now(),
     picks:S.list.map(id => ({ id, name:S.byId[id].name })) };
   const q = ls.get('queue') || []; q.push(item); ls.set('queue', q);
   renderDone(item, 'wait');
