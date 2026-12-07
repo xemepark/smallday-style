@@ -15,7 +15,7 @@
  */
 
 const CFG = {
-  VERSION: '4.7.0',
+  VERSION: '4.8.0',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
@@ -245,6 +245,7 @@ function doPost(e) {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (b.action === 'status') return json_(setStatus_(b));
     if (b.action === 'cancel') return json_(cancel_(b));
+    if (b.action === 'lookup') return json_(lookup_(b));
     if (b.action === 'adminRows') return json_(adminRows_(b));
     if (b.action !== 'submit') return json_({ ok: false, error: 'unknown action' });
 
@@ -348,6 +349,35 @@ function cancel_(b) {
     } finally {
       lock.releaseLock();
     }
+  } catch (err) {
+    return { ok: false, error: String(err && err.message || err) };
+  }
+}
+
+/** 客人修改用：查出這支電話在這個拍攝日目前有效的指定（不寫入），讓頁面帶入原本的資料與造型 */
+function lookup_(b) {
+  try {
+    if (CFG.STORES.indexOf(b.store) < 0) return { ok: false, error: '門市不正確' };
+    const phone = normPhone_(b.phone);
+    const date = String(b.date || '').trim();
+    if (!/^09\d{8}$/.test(phone) && !/^0[2-8]\d{7,8}$/.test(phone)) return { ok: false, error: '聯絡電話不正確' };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: '拍攝日期不正確' };
+    const now = Date.now();
+    const add = Utilities.formatDate(new Date(now), 'Asia/Taipei', 'HHmm') < '1730' ? 1 : 2;
+    const earliest = Utilities.formatDate(new Date(now + add * 86400000), 'Asia/Taipei', 'yyyy-MM-dd');
+    if (date < earliest) return { ok: false, late: true, error: '這個拍攝日已超過線上修改時間（前一天下午 5:30），請直接聯繫小日子客服' };
+    const key = custKey_(phone, date);
+    const rows = sheetsApi_('get', recordId_(b.store), '/values/A:Q').values || [];
+    let r = null;
+    rows.forEach((x, i) => {
+      if (!i || x[2] !== b.store || String(x[3] || '').replace(/^'/, '') !== key) return;
+      const st = String(x[12] || '');
+      if (st === CFG.SUPERSEDED || st.indexOf('取消') === 0) return;
+      r = x;
+    });
+    if (!r) return { ok: false, notFound: true, error: '找不到這支電話在這個拍攝日的造型指定，請確認門市、電話與日期是否和當初送出時相同' };
+    return { ok: true, no: r[0], name: r[4] || '', phone: phone, date: date, place: r[7] || '', center: r[8] || '',
+             ids: String(r[13] || '').split(',').filter(Boolean) };
   } catch (err) {
     return { ok: false, error: String(err && err.message || err) };
   }
