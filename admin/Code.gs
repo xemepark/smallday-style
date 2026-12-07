@@ -9,7 +9,7 @@
  */
 const CFG = {
   API: 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec',
-  VERSION: '1.5.0',
+  VERSION: '1.5.1',
   RECORD_ID: '1q8_OA-m3ExcRL_VvX16u2iODZ-bHBpnUtlkVsEsm-NM',   // 新生兒造型選擇紀錄（三店）
   SITE: 'https://xemepark.github.io/smallday-style/',
   STORES: ['台北店', '楊梅店', '台中店'],
@@ -72,7 +72,7 @@ function adminDay(date) {
       picks: ids.map(id => ({ id: id, keeper: img[id] ? img[id].keeper : '', img: img[id] && img[id].img ? CFG.SITE + 'img/' + img[id].img : '' }))
     });
   });
-  return { date: date, stores: CFG.STORES, list: list, sheet: 'https://docs.google.com/spreadsheets/d/' + CFG.RECORD_ID };
+  return { date: date, stores: CFG.STORES, list: list };
 }
 
 /** 已確認 / 改回未處理：用打開者的 Google 身分權杖，交給後台驗證是否為員工後寫入 */
@@ -196,7 +196,7 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
   <div class="views" id="views"><button class="chip on" data-v="day">每日</button><button class="chip" data-v="top">排行前 30</button></div>
   <div class="date"><button class="nav" id="prev" title="前一天">◀</button><input type="date" id="d"><button class="nav" id="next" title="後一天">▶</button><button class="chip" id="today">今天</button></div>
   <div class="chips" id="chips"></div>
-  <span class="spacer"></span><a class="sheet" id="sheet" target="_blank">開啟紀錄表 ↗</a>
+  <span class="spacer"></span>
 </div></div>
 <main><div class="sum" id="sum">載入中…</div><div id="out"></div></main>
 <script>
@@ -214,7 +214,7 @@ $('#d').onchange=load;
 function load(){
   if(view==='top'){loadTop();return;}
   $('#sum').textContent='載入中…'; $('#out').innerHTML='';
-  google.script.run.withSuccessHandler(d=>{data=d;$('#sheet').href=d.sheet;render();})
+  google.script.run.withSuccessHandler(d=>{data=d;render();})
     .withFailureHandler(e=>{$('#sum').textContent='';$('#out').innerHTML='<div class="err">讀取失敗：'+esc(e.message)+'</div>';})
     .adminDay($('#d').value);
 }
