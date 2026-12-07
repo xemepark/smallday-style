@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小日子寫真館 台北店｜新生兒造型選擇</title>
-<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v4.5.0">
+<meta name="description" content="小日子寫真館台北店新生兒寫真造型選擇 v4.6.0">
 <style>
 :root{
   --bg:#FAF6F1; --paper:#FFFFFF; --ink:#3B3330; --ink2:#7A6E68; --ink3:#A89D96;
@@ -36,7 +36,7 @@ img{display:block;max-width:100%}
 .btn:disabled{background:#d6ccc4;cursor:not-allowed;transform:none}
 .btn.block{width:100%}
 .btn.ghost{background:transparent;color:var(--ink2);border:1px solid var(--line)}
-.btn.danger{background:var(--bad)}
+.btn.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
 .cxl{display:block;margin:16px auto 0;padding:6px 10px;font-size:13.5px;color:var(--accent-d);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer}
 .done.cx .ic{background:#F1EBE5;color:var(--ink2)}
 
@@ -176,8 +176,8 @@ img{display:block;max-width:100%}
       <div class="err" id="eStart"></div>
       <button class="btn block">確認，開始挑選造型</button>
     </form>
-    <button type="button" class="cxl" id="toCancel">已經送出、想取消指定的造型？</button>
-    <div class="ft">小日子寫真館 Smallday Photography · v4.5.0</div>
+    <button type="button" class="cxl" id="toCancel">已經送出、想修改或取消造型？</button>
+    <div class="ft">小日子寫真館 Smallday Photography · v4.6.0</div>
   </div>
 </section>
 
@@ -203,17 +203,18 @@ img{display:block;max-width:100%}
 <!-- 步驟三：結果 -->
 <section id="vCancel" hidden>
   <header class="hd">
-    <h1>取消造型指定</h1>
+    <h1>修改或取消造型指定</h1>
   </header>
   <div class="start">
     <form class="panel" id="fCancel" novalidate>
-      <div class="warn">請輸入當初送出時的<b>聯絡電話</b>與<b>拍攝日期</b>，<br>取消後原本選的造型會釋出給其他客人</div>
+      <div class="warn">請輸入當初送出時的<b>聯絡電話</b>與<b>拍攝日期</b>，<br>可以重新挑選造型，或取消這次的指定</div>
       <div class="fld row" data-c="phone"><label for="cPhone">聯絡電話 <em>*</em></label>
         <input id="cPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="14" placeholder="0912-345-678"></div>
       <div class="fld row" data-c="date"><label for="cDate">拍攝日期 <em>*</em></label>
         <input id="cDate" name="date" type="date"></div>
       <div class="err" id="eCancel"></div>
-      <button class="btn block" id="cxBtn">取消指定</button>
+      <button type="button" class="btn block" id="cxEdit">修改造型</button>
+      <button type="button" class="btn ghost block" id="cxBtn" style="margin-top:8px">取消指定</button>
       <button type="button" class="btn ghost block" id="cxBack" style="margin-top:8px">返回</button>
     </form>
   </div>
@@ -248,7 +249,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.5.0';
+const VERSION = '4.6.0';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
@@ -806,25 +807,50 @@ $('#toCancel').addEventListener('click', () => {
 $('#cxBack').addEventListener('click', () => { cxDisarm(); show('vStart'); });
 fCancel.addEventListener('input', () => { $('#eCancel').textContent = ''; cxDisarm();
   fCancel.querySelectorAll('.fld').forEach(f => f.classList.remove('bad')); });
-fCancel.addEventListener('submit', async e => {
-  e.preventDefault();
+fCancel.addEventListener('submit', e => e.preventDefault());
+/* 共用檢查：電話、日期、截止時間 */
+function cxCheck(word){
   const phone = normPhone(fCancel.phone.value), date = fCancel.date.value;
-  const bad = (f, m) => { fCancel.querySelector(`[data-c="${f}"]`).classList.add('bad'); $('#eCancel').textContent = m; cxDisarm(); };
+  const bad = (f, m) => { fCancel.querySelector(`[data-c="${f}"]`).classList.add('bad'); $('#eCancel').textContent = m; cxDisarm(); return null; };
   if (!phoneOk(phone)) return bad('phone', '請填寫正確的聯絡電話（和當初送出時相同）');
   if (!date) return bad('date', '請選擇拍攝日期');
-  if (date < minShootDate()) return bad('date', '這個拍攝日已超過線上取消時間（前一天下午 5:30），請直接聯繫小日子客服');
-  if (!SUBMIT_URL) return bad('phone', '示範模式不支援取消');
-  if (!cxArmed){
-    cxArmed = true; const b = $('#cxBtn'); b.classList.add('danger');
-    b.textContent = `再按一次，確定取消 ${fmtDate(date)}`; return;
-  }
-  const b = $('#cxBtn'); b.disabled = true; b.textContent = '取消中…';
-  let res;
+  if (date < minShootDate()) return bad('date', `這個拍攝日已超過線上${word}時間（前一天下午 5:30），請直接聯繫小日子客服`);
+  if (!SUBMIT_URL) return bad('phone', `示範模式不支援${word}`);
+  return { phone, date };
+}
+async function cxPost(body){
   try{
-    const r = await fetch(SUBMIT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({ action:'cancel', store:STORE, phone, date })});
-    res = await r.json();
-  }catch(ex){ res = { ok:false, error:'網路不穩定，請確認網路後再試一次' }; }
+    const r = await fetch(SUBMIT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)});
+    return await r.json();
+  }catch(ex){ return { ok:false, error:'網路不穩定，請確認網路後再試一次' }; }
+}
+/* 修改：查出原本的指定 → 帶入資料與造型 → 進到挑選畫面，送出後以新的選擇為準 */
+$('#cxEdit').addEventListener('click', async () => {
+  cxDisarm();
+  const v = cxCheck('修改'); if (!v) return;
+  const b = $('#cxEdit'); b.disabled = true; b.textContent = '查詢中…';
+  const res = await cxPost({ action:'lookup', store:STORE, phone:v.phone, date:v.date });
+  if (!res.ok){ b.disabled = false; b.textContent = '修改造型'; $('#eCancel').textContent = res.error || '查詢失敗，請聯繫小日子客服'; return; }
+  const c = { name:res.name, phone:res.phone, date:res.date, place:PLACE, center:res.center, startedAt:Date.now() };
+  S.cust = c; ls.set('cust', c);
+  fStart.name.value = c.name; fStart.phone.value = fmtPhone(c.phone); fStart.date.value = c.date; fStart.center.value = c.center;
+  b.textContent = '確認造型檔期中…';
+  S.availK = availKey(c); S.availP = fetchTaken(c);
+  try{ S.taken = new Set(await withTimeout(S.availP, 8000)); S.unverified = false; }
+  catch(err){ S.availK = null; S.taken = new Set(); S.unverified = true; }
+  b.disabled = false; b.textContent = '修改造型';
+  S.list = (res.ids || []).filter(id => !S.taken.has(id)).slice(0, S.maxPick);
+  $('#notice').textContent = '已帶入您原本選的造型，可以增減後按「確認送出」，送出後以新的選擇為準，記得再截圖回傳小日子客服。';
+  $('#notice').hidden = false;
+  goPick();
+});
+/* 取消：按兩次確認 */
+$('#cxBtn').addEventListener('click', async () => {
+  const v = cxCheck('取消'); if (!v) return;
+  const b = $('#cxBtn');
+  if (!cxArmed){ cxArmed = true; b.classList.add('danger'); b.textContent = `再按一次，確定取消 ${fmtDate(v.date)}`; return; }
+  b.disabled = true; b.textContent = '取消中…';
+  const res = await cxPost({ action:'cancel', store:STORE, phone:v.phone, date:v.date });
   b.disabled = false; cxDisarm();
   if (!res.ok){ $('#eCancel').textContent = res.error || '取消失敗，請聯繫小日子客服'; return; }
   S.availK = null;
