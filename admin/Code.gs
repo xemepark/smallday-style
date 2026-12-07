@@ -9,7 +9,7 @@
  */
 const CFG = {
   API: 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec',
-  VERSION: '1.4.0',
+  VERSION: '1.4.1',
   RECORD_ID: '1q8_OA-m3ExcRL_VvX16u2iODZ-bHBpnUtlkVsEsm-NM',   // 新生兒造型選擇紀錄（三店）
   SITE: 'https://xemepark.github.io/smallday-style/',
   STORES: ['台北店', '楊梅店', '台中店'],
@@ -173,6 +173,7 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
 .who .l1{display:flex;flex-wrap:nowrap;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden}
 .who .l1 b{display:inline;font-size:15px;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
 .who .l1 span{font-size:13px;color:var(--ink2);flex:none}
+.who .l1 a.tel{font-size:13px;color:var(--accent);flex:none;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
 .who .l2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:6px}
 .who .l2 .st,.who .l2 .cf,.who .l2 .ab{margin-top:0}
 .who .l2 .ab{padding:4px 12px;font-size:12px}
@@ -180,7 +181,7 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
 .empty{text-align:center;color:var(--ink3);padding:60px 0}
 .err{color:var(--bad);text-align:center;padding:30px}
 .legend{font-size:12px;color:var(--ink3)}
-@media(max-width:600px){.who .l1{gap:6px}.who .l1 span{font-size:12px}.cust{grid-template-columns:1fr}.pk{width:30%}.rank{grid-template-columns:repeat(3,1fr);gap:8px;padding:10px}.rk .kp,.rk .ct{font-size:11px}.rk .kp{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk .no{min-width:22px;height:22px;font-size:11px;left:4px;top:4px}.rk .id{font-size:10px;left:4px;bottom:4px}}
+@media(max-width:600px){.who .l1{gap:6px}.who .l1 span,.who .l1 a.tel{font-size:12px}.cust{grid-template-columns:1fr}.pk{width:30%}.rank{grid-template-columns:repeat(3,1fr);gap:8px;padding:10px}.rk .kp,.rk .ct{font-size:11px}.rk .kp{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk .no{min-width:22px;height:22px;font-size:11px;left:4px;top:4px}.rk .id{font-size:10px;left:4px;bottom:4px}}
 </style></head><body>
 <div class="top"><div class="row">
   <h1>每日指定造型</h1>
@@ -252,7 +253,7 @@ function render(){
     return '<div class="store">'+esc(s)+'<small>'+L.length+' 位・'+keys.length+' 間月子中心</small></div>'+keys.map(c=>{
       const g=centers[c];
       return '<div class="center"><div class="ch"><h3>'+esc(c)+'</h3><span>'+g.length+' 位客人</span></div>'+g.map(x=>
-        '<div class="cust"><div class="who"><div class="l1"><b>'+esc(x.name)+'</b><span>'+esc(phone(x.phone))+'</span><span>單號 '+esc(x.no)+'</span></div><div class="l2">'+
+        '<div class="cust"><div class="who"><div class="l1"><b>'+esc(x.name)+'</b><a class="tel" target="_top" href="tel:'+esc(String(x.phone||'').replace(/\\D/g,''))+'">'+esc(phone(x.phone))+'</a><span>單號 '+esc(x.no)+'</span></div><div class="l2">'+
         '<span class="st '+(isOk(x)?'ok':String(x.status).indexOf('修改')>=0?'mod':'')+'">'+esc(x.status||'未處理')+'</span>'+(isOk(x)?'<span class="cf">'+esc(x.by||'')+(x.at?'・'+esc(String(x.at).slice(5)):'')+'</span><button class="ab undo" data-no="'+esc(x.no)+'" data-on="0"'+(x.pending?' disabled':'')+'>改回未處理</button>':'<button class="ab" data-no="'+esc(x.no)+'" data-on="1"'+(x.pending?' disabled':'')+'>已確認</button>')+'</div><div class="aerr">'+esc(x.err||'')+'</div></div>'+
         '<div class="picks">'+x.picks.map(pk=>'<div class="pk"><div class="ph '+(idCount[pk.id]>1?'dup':'')+'">'+(pk.img?'<img src="'+esc(pk.img)+'" loading="lazy" alt="">':'')+'<span class="id">'+esc(pk.id)+'</span></div><div class="nm">保管人：'+esc(pk.keeper||'未填')+'</div></div>').join('')+'</div></div>'
       ).join('')+'</div>';
