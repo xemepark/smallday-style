@@ -15,7 +15,7 @@
  */
 
 const CFG = {
-  VERSION: '4.5.4',
+  VERSION: '4.6.0',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
@@ -244,6 +244,7 @@ function doPost(e) {
   try {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (b.action === 'status') return json_(setStatus_(b));
+    if (b.action === 'cancel') return json_(cancel_(b));
     if (b.action !== 'submit') return json_({ ok: false, error: 'unknown action' });
 
     const no = String(b.no || '').slice(0, 20);
@@ -305,6 +306,49 @@ function doPost(e) {
     return json_({ ok: true, no: no });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
+  }
+}
+
+/* =============== 客人取消指定 =============== */
+/** 以「門市 + 電話 + 拍攝日期」找到有效的那張單，標為取消並釋出造型；截止規則與指定相同 */
+function cancel_(b) {
+  try {
+    if (CFG.STORES.indexOf(b.store) < 0) return { ok: false, error: '門市不正確' };
+    const store = b.store;
+    const phone = normPhone_(b.phone);
+    const date = String(b.date || '').trim();
+    if (!/^09\d{8}$/.test(phone) && !/^0[2-8]\d{7,8}$/.test(phone)) return { ok: false, error: '聯絡電話不正確' };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: '拍攝日期不正確' };
+    const now = Date.now();
+    const add = Utilities.formatDate(new Date(now), 'Asia/Taipei', 'HHmm') < '1730' ? 1 : 2;
+    const earliest = Utilities.formatDate(new Date(now + add * 86400000), 'Asia/Taipei', 'yyyy-MM-dd');
+    if (date < earliest) return { ok: false, late: true, error: '這個拍攝日已超過線上取消時間（前一天下午 5:30），請直接聯繫小日子客服' };
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      const sid = recordId_(store);
+      const key = custKey_(phone, date);
+      const rows = sheetsApi_('get', sid, '/values/A:Q').values || [];
+      const hit = [];
+      rows.forEach((r, i) => {
+        if (!i || r[2] !== store || String(r[3] || '').replace(/^'/, '') !== key) return;
+        const st = String(r[12] || '');
+        if (st === CFG.SUPERSEDED || st.indexOf('取消') === 0) return;
+        hit.push(i);
+      });
+      if (!hit.length) return { ok: false, notFound: true, error: '找不到這支電話在這個拍攝日的造型指定，請確認門市、電話與日期是否和當初送出時相同' };
+      const at = Utilities.formatDate(new Date(), 'Asia/Taipei', 'MM/dd HH:mm');
+      sheetsApi_('post', sid, '/values:batchUpdate', { valueInputOption: 'RAW',
+        data: hit.map(i => ({ range: 'M' + (i + 1), values: [['取消（客人線上取消 ' + at + '）']] })) });
+      CacheService.getScriptCache().remove(bkKey_(store, date));
+      const r = rows[hit[hit.length - 1]];
+      return { ok: true, no: r[0], name: r[4] || '', phone: phone, date: date, center: r[8] || r[7] || '',
+               ids: String(r[13] || '').split(',').filter(Boolean), at: at };
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (err) {
+    return { ok: false, error: String(err && err.message || err) };
   }
 }
 
