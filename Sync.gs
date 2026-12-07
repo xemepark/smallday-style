@@ -15,7 +15,7 @@
  */
 
 const CFG = {
-  VERSION: '4.8.0',
+  VERSION: '4.9.0',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
@@ -443,7 +443,8 @@ function setStatus_(b) {
     const who = verifyStaff_(b.accessToken);
     const no = String(b.no || '');
     if (!/^SD\d{6}-\w{4}$/.test(no)) return { ok: false, error: '單號格式錯誤' };
-    const on = b.set === 'confirm';
+    const act = b.set === 'confirm' ? 'confirm' : b.set === 'cancel' ? 'cancel' : 'undo';
+    const on = act === 'confirm';
     const lock = LockService.getScriptLock();
     lock.waitLock(10000);
     try {
@@ -453,13 +454,16 @@ function setStatus_(b) {
       const i = rows.findIndex((r, k) => k > 0 && r[0] === no);
       if (i < 0) return { ok: false, error: '找不到這張單' };
       if (rows[i][12] === CFG.SUPERSEDED) return { ok: false, error: '客人已重新選擇，請重新整理頁面' };
+      if (String(rows[i][12] || '').indexOf('取消') === 0) return { ok: false, error: '這張單已經取消了，請重新整理頁面' };
       const now = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm');
-      const st = on ? '已確認' : '未處理';
+      const st = act === 'cancel' ? '取消（員工取消）' : on ? '已確認' : '未處理';
+      const keep = act !== 'undo';   // 已確認／取消都記下是誰、什麼時間
       sheetsApi_('post', sid, '/values:batchUpdate', { valueInputOption: 'RAW', data: [
         { range: 'M' + (i + 1), values: [[st]] },
-        { range: 'R' + (i + 1) + ':S' + (i + 1), values: [[on ? who.name : '', on ? now : '']] }
+        { range: 'R' + (i + 1) + ':S' + (i + 1), values: [[keep ? who.name : '', keep ? now : '']] }
       ] });
-      return { ok: true, no: no, status: st, by: on ? who.name : '', at: on ? now : '', aud: who.aud };
+      if (act === 'cancel') CacheService.getScriptCache().remove(bkKey_(rows[i][2], rows[i][6]));   // 造型立刻釋出
+      return { ok: true, no: no, status: st, by: keep ? who.name : '', at: keep ? now : '', aud: who.aud };
     } finally {
       lock.releaseLock();
     }
