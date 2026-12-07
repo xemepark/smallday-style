@@ -15,7 +15,7 @@
  */
 
 const CFG = {
-  VERSION: '4.6.0',
+  VERSION: '4.7.0',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
@@ -245,6 +245,7 @@ function doPost(e) {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (b.action === 'status') return json_(setStatus_(b));
     if (b.action === 'cancel') return json_(cancel_(b));
+    if (b.action === 'adminRows') return json_(adminRows_(b));
     if (b.action !== 'submit') return json_({ ok: false, error: 'unknown action' });
 
     const no = String(b.no || '').slice(0, 20);
@@ -347,6 +348,20 @@ function cancel_(b) {
     } finally {
       lock.releaseLock();
     }
+  } catch (err) {
+    return { ok: false, error: String(err && err.message || err) };
+  }
+}
+
+/* =============== 內部頁：白名單讀取紀錄表 =============== */
+/** 內部頁用打開者的 Google 權杖查出 Email，只有員工名單（所有員工分頁）裡的人才回傳紀錄；紀錄表不需要分享給任何人 */
+function adminRows_(b) {
+  try {
+    const who = verifyStaff_(b.accessToken);
+    const rows = sheetsApi_('get', recordId_(), '/values/A:S').values || [];
+    const d = String(b.date || '').replace(/\D/g, '');
+    const out = d ? rows.filter((r, i) => !i || String(r[6] || '').replace(/\D/g, '') === d) : rows;
+    return { ok: true, rows: out, me: who.name };
   } catch (err) {
     return { ok: false, error: String(err && err.message || err) };
   }
