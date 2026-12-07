@@ -3,13 +3,13 @@
  *
  * ★ 權限設計：
  *   - 部署為網頁應用程式：執行身分「存取網頁應用程式的使用者」、存取「所有已登入 Google 帳戶的使用者」
- *   - 程式用「打開的人自己的帳號」讀取紀錄表，只要求「唯讀試算表」權限
- *   - 誰看得到 = 「新生兒造型選擇紀錄（三店）」分享給誰（檢視者即可）；沒被分享的人只會看到「沒有權限」
+ *   - 白名單：後台用打開者的登入權杖查出 Email，比對「小日子員工資料 › 所有員工」的 Email 欄，在名單裡才回傳資料
+ *   - 紀錄表不需要分享給員工
  *   - 造型縮圖對照從公開的 GitHub 資料讀取，不需要碰造型資料庫
  */
 const CFG = {
   API: 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec',
-  VERSION: '1.3.6',
+  VERSION: '1.4.0',
   RECORD_ID: '1q8_OA-m3ExcRL_VvX16u2iODZ-bHBpnUtlkVsEsm-NM',   // 新生兒造型選擇紀錄（三店）
   SITE: 'https://xemepark.github.io/smallday-style/',
   STORES: ['台北店', '楊梅店', '台中店'],
@@ -42,26 +42,21 @@ function imageMap_() {
   return map;
 }
 
-/** 讀不到紀錄表時的訊息：附上目前登入帳號與原始錯誤，方便判斷 */
-function readErr_(e) {
-  const m = String(e && e.message || e);
-  let who = '';
-  try { who = Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail(); } catch (x) {}
-  const acct = '（目前登入帳號：' + (who || '無法取得') + '｜' + m.slice(0, 160) + '）';
-  if (/insufficient authentication scopes|scope/i.test(m)) return '授權不完整' + acct + '：請到 myaccount.google.com/connections 移除此應用程式的存取權後重新開啟本頁並同意授權';
-  if (/permission|權限|not found|找不到|caller does not have/i.test(m)) return '沒有權限' + acct + '：這個帳號沒有被分享「新生兒造型選擇紀錄（三店）」。若帳號不對，請登出其他 Google 帳號或用無痕視窗開啟';
-  return '讀取失敗' + acct + '：' + m;
+
+/** 透過後台讀紀錄表：後台用你的登入權杖確認你在員工名單（白名單）裡才回傳；紀錄表不用分享給員工 */
+function rows_(date) {
+  const r = UrlFetchApp.fetch(CFG.API, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({ action: 'adminRows', date: date || '', accessToken: ScriptApp.getOAuthToken() }) });
+  let d;
+  try { d = JSON.parse(r.getContentText()); } catch (e) { throw new Error('後台沒有回應（' + r.getResponseCode() + '）'); }
+  if (!d.ok) throw new Error(d.error || '讀取失敗');
+  return d.rows || [];
 }
 
 /** 某天三家店的指定造型（用打開者自己的權限讀紀錄表） */
 function adminDay(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) throw new Error('日期格式錯誤');
-  let rows;
-  try {
-    rows = Sheets.Spreadsheets.Values.get(CFG.RECORD_ID, 'A:S', { valueRenderOption: 'FORMATTED_VALUE' }).values || [];
-  } catch (e) {
-    throw new Error(readErr_(e));
-  }
+  const rows = rows_(date);
   const d = String(date).replace(/\D/g, '');
   const img = imageMap_();
   const list = [];
@@ -93,12 +88,7 @@ function adminSetStatus(no, on) {
 
 /** 各店被指定次數排行（全部有效紀錄，不含已被取代／取消），每店前 30 名 */
 function adminTop() {
-  let rows;
-  try {
-    rows = Sheets.Spreadsheets.Values.get(CFG.RECORD_ID, 'A:N').values || [];
-  } catch (e) {
-    throw new Error(readErr_(e));
-  }
+  const rows = rows_('');
   const img = imageMap_();
   const cnt = {}, orders = {};
   CFG.STORES.forEach(s => { cnt[s] = {}; orders[s] = 0; });
