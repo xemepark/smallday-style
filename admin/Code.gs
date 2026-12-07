@@ -9,7 +9,7 @@
  */
 const CFG = {
   API: 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec',
-  VERSION: '1.4.1',
+  VERSION: '1.5.0',
   RECORD_ID: '1q8_OA-m3ExcRL_VvX16u2iODZ-bHBpnUtlkVsEsm-NM',   // 新生兒造型選擇紀錄（三店）
   SITE: 'https://xemepark.github.io/smallday-style/',
   STORES: ['台北店', '楊梅店', '台中店'],
@@ -63,12 +63,12 @@ function adminDay(date) {
   rows.forEach((row, i) => {
     if (!i) return;
     const st = String(row[12] || '');
-    if (st === CFG.SUPERSEDED || st.indexOf('取消') === 0) return;
+    if (st === CFG.SUPERSEDED) return;
     if (String(row[6] || '').replace(/\D/g, '') !== d) return;
     const ids = String(row[13] || '').split(',').filter(Boolean);
     list.push({
       no: row[0], time: row[1], store: row[2], name: row[4], phone: row[5], center: row[8] || row[7] || '',
-      status: st, by: row[17] || '', at: row[18] || '',
+      status: st, by: row[17] || '', at: row[18] || '', cancelled: st.indexOf('取消') === 0,
       picks: ids.map(id => ({ id: id, keeper: img[id] ? img[id].keeper : '', img: img[id] && img[id].img ? CFG.SITE + 'img/' + img[id].img : '' }))
     });
   });
@@ -76,10 +76,11 @@ function adminDay(date) {
 }
 
 /** 已確認 / 改回未處理：用打開者的 Google 身分權杖，交給後台驗證是否為員工後寫入 */
-function adminSetStatus(no, on) {
+function adminSetStatus(no, act) {
   const token = ScriptApp.getOAuthToken();
+  const set = act === true || act === 'confirm' ? 'confirm' : act === 'cancel' ? 'cancel' : 'undo';
   const r = UrlFetchApp.fetch(CFG.API, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    payload: JSON.stringify({ action: 'status', no: String(no), set: on ? 'confirm' : 'undo', accessToken: token }) });
+    payload: JSON.stringify({ action: 'status', no: String(no), set: set, accessToken: token }) });
   let d;
   try { d = JSON.parse(r.getContentText()); } catch (e) { throw new Error('後台沒有回應（' + r.getResponseCode() + '）'); }
   if (!d.ok) throw new Error(d.error || '更新失敗');
@@ -152,6 +153,13 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
 .pk .id{position:absolute;left:4px;bottom:4px;font-size:11px;font-weight:600;color:#fff;background:rgba(40,33,30,.65);border-radius:5px;padding:2px 5px}
 .ab{margin-top:8px;padding:7px 14px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:#fff}
 .ab.undo{background:#fff;color:var(--ink2);border-color:var(--line)}
+.ab.cx{background:#fff;color:var(--bad);border-color:#E7C4B8}
+.ab.cx.armed{background:var(--bad);color:#fff;border-color:var(--bad)}
+.cxd{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:14px;background:#FBF8F5}
+.cxd h4{margin:0 0 6px;font-size:13px;color:var(--ink2);font-weight:600}
+.cust.off{opacity:.55}
+.cust.off .ph img{filter:grayscale(1)}
+.st.cxs{background:#EFE9E4;color:var(--ink2)}
 .ab:disabled{opacity:.5}
 .cf{font-size:12px;color:var(--ok);margin-top:6px}
 .aerr{font-size:12px;color:var(--bad);margin-top:4px}
@@ -236,38 +244,46 @@ $('#views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if
   document.querySelector('.top').classList.toggle('top-mode',view==='top');load();});
 function isOk(x){return String(x.status||'').indexOf('已確認')===0;}
 function render(){
-  const all=data.list, cnt={全部:all.length};
+  const all=data.list.filter(x=>!x.cancelled), off=data.list.filter(x=>x.cancelled), cnt={全部:all.length};
   data.stores.forEach(s=>cnt[s]=all.filter(x=>x.store===s).length);
   $('#chips').innerHTML=['全部'].concat(data.stores).map(s=>'<button class="chip '+(s===store?'on':'')+'" data-s="'+esc(s)+'">'+esc(s)+'<b>'+cnt[s]+'</b></button>').join('');
   const p=data.date.split('-').map(Number), w=W[new Date(p[0],p[1]-1,p[2]).getDay()];
   const list=all.filter(x=>store==='全部'||x.store===store);
   const nPick=list.reduce((a,x)=>a+x.picks.length,0);
   $('#sum').innerHTML=esc(p[1]+'/'+p[2]+'（'+w+'）')+'　'+(store==='全部'?'三家店':esc(store))+'共 <b>'+list.length+'</b> 位客人、<b>'+nPick+'</b> 個造型'+(list.length?'　<span class="legend">紅框＝同店同日有兩組客人選到同一造型</span>':'');
-  if(!list.length){$('#out').innerHTML='<div class="empty">這天沒有指定造型</div>';return;}
-  const stores=store==='全部'?data.stores.filter(s=>cnt[s]):[store];
+  const offList=off.filter(x=>store==='全部'||x.store===store);
+  if(!list.length&&!offList.length){$('#out').innerHTML='<div class="empty">這天沒有指定造型</div>';return;}
+  const stores=store==='全部'?data.stores.filter(s=>cnt[s]||offList.some(x=>x.store===s)):[store];
   $('#out').innerHTML=stores.map(s=>{
     const L=list.filter(x=>x.store===s);
     const idCount={}; L.forEach(x=>x.picks.forEach(pk=>idCount[pk.id]=(idCount[pk.id]||0)+1));
     const centers={}; L.forEach(x=>{const c=x.center||'（未填）';(centers[c]=centers[c]||[]).push(x);});
     const keys=Object.keys(centers).sort((a,b)=>a.localeCompare(b,'zh-Hant'));
+    const O=offList.filter(x=>x.store===s);
+    const offHtml=O.length?'<div class="cxd"><h4>已取消（'+O.length+'）</h4>'+O.map(x=>'<div class="cust off"><div class="who"><div class="l1"><b>'+esc(x.name)+'</b><a class="tel" target="_top" href="tel:'+esc(String(x.phone||''))+'">'+esc(phone(x.phone))+'</a><span>單號 '+esc(x.no)+'</span></div><div class="l2"><span class="st cxs">已取消</span><span class="cf" style="color:var(--ink2)">'+(x.by?esc(x.by)+(x.at?'・'+esc(String(x.at).slice(5)):''):esc(String(x.status||'').replace(/^取消（|）$/g,'')))+'</span></div><div class="aerr">'+esc(x.err||'')+'</div></div><div class="picks">'+x.picks.map(pk=>'<div class="pk"><div class="ph">'+(pk.img?'<img src="'+esc(pk.img)+'" loading="lazy" alt="">':'')+'<span class="id">'+esc(pk.id)+'</span></div><div class="nm">保管人：'+esc(pk.keeper||'未填')+'</div></div>').join('')+'</div></div>').join('')+'</div>':'';
     return '<div class="store">'+esc(s)+'<small>'+L.length+' 位・'+keys.length+' 間月子中心</small></div>'+keys.map(c=>{
       const g=centers[c];
       return '<div class="center"><div class="ch"><h3>'+esc(c)+'</h3><span>'+g.length+' 位客人</span></div>'+g.map(x=>
         '<div class="cust"><div class="who"><div class="l1"><b>'+esc(x.name)+'</b><a class="tel" target="_top" href="tel:'+esc(String(x.phone||'').replace(/\\D/g,''))+'">'+esc(phone(x.phone))+'</a><span>單號 '+esc(x.no)+'</span></div><div class="l2">'+
-        '<span class="st '+(isOk(x)?'ok':String(x.status).indexOf('修改')>=0?'mod':'')+'">'+esc(x.status||'未處理')+'</span>'+(isOk(x)?'<span class="cf">'+esc(x.by||'')+(x.at?'・'+esc(String(x.at).slice(5)):'')+'</span><button class="ab undo" data-no="'+esc(x.no)+'" data-on="0"'+(x.pending?' disabled':'')+'>改回未處理</button>':'<button class="ab" data-no="'+esc(x.no)+'" data-on="1"'+(x.pending?' disabled':'')+'>已確認</button>')+'</div><div class="aerr">'+esc(x.err||'')+'</div></div>'+
+        '<span class="st '+(isOk(x)?'ok':String(x.status).indexOf('修改')>=0?'mod':'')+'">'+esc(x.status||'未處理')+'</span>'+(isOk(x)?'<span class="cf">'+esc(x.by||'')+(x.at?'・'+esc(String(x.at).slice(5)):'')+'</span><button class="ab undo" data-no="'+esc(x.no)+'" data-on="0"'+(x.pending?' disabled':'')+'>改回未處理</button>':'<button class="ab" data-no="'+esc(x.no)+'" data-on="1"'+(x.pending?' disabled':'')+'>已確認</button>')+'<button class="ab cx'+(x.armed?' armed':'')+'" data-no="'+esc(x.no)+'" data-act="cancel"'+(x.pending?' disabled':'')+'>'+(x.armed?'確定取消？':'取消指定')+'</button></div><div class="aerr">'+esc(x.err||'')+'</div></div>'+
         '<div class="picks">'+x.picks.map(pk=>'<div class="pk"><div class="ph '+(idCount[pk.id]>1?'dup':'')+'">'+(pk.img?'<img src="'+esc(pk.img)+'" loading="lazy" alt="">':'')+'<span class="id">'+esc(pk.id)+'</span></div><div class="nm">保管人：'+esc(pk.keeper||'未填')+'</div></div>').join('')+'</div></div>'
       ).join('')+'</div>';
-    }).join('');
+    }).join('')+offHtml;
   }).join('');
 }
 $('#out').addEventListener('click',e=>{
   const b=e.target.closest('.ab');if(!b||b.disabled)return;
-  const no=b.dataset.no,on=b.dataset.on==='1',x=data.list.find(y=>y.no===no);if(!x)return;
-  const prev={status:x.status,by:x.by,at:x.at};
-  Object.assign(x,{status:on?'已確認':'未處理',by:on?'儲存中…':'',at:'',pending:true,err:''});render();
+  const no=b.dataset.no,x=data.list.find(y=>y.no===no);if(!x)return;
+  const act=b.dataset.act==='cancel'?'cancel':b.dataset.on==='1'?'confirm':'undo';
+  if(act==='cancel'&&!x.armed){data.list.forEach(y=>y.armed=false);x.armed=true;render();return;}
+  data.list.forEach(y=>y.armed=false);
+  const prev={status:x.status,by:x.by,at:x.at,cancelled:x.cancelled};
+  if(act==='cancel')Object.assign(x,{status:'取消（員工取消）',cancelled:true,by:'儲存中…',at:'',pending:true,err:''});
+  else Object.assign(x,{status:act==='confirm'?'已確認':'未處理',by:act==='confirm'?'儲存中…':'',at:'',pending:true,err:''});
+  render();
   google.script.run.withSuccessHandler(r=>{Object.assign(x,{status:r.status,by:r.by,at:r.at,pending:false});render();})
     .withFailureHandler(ex=>{Object.assign(x,prev,{pending:false,err:'沒有存到：'+ex.message});render();})
-    .adminSetStatus(no,on);
+    .adminSetStatus(no,act);
 });
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){store=b.dataset.s;view==='top'?renderTop():render();}});
 document.addEventListener('error',e=>{const t=e.target;if(t.tagName==='IMG'&&t.src.indexOf('_t.webp')>0){t.src=t.src.replace('_t.webp','_s.jpg');}},true);
