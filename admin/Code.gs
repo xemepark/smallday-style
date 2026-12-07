@@ -9,7 +9,7 @@
  */
 const CFG = {
   API: 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec',
-  VERSION: '1.3.5',
+  VERSION: '1.3.6',
   RECORD_ID: '1q8_OA-m3ExcRL_VvX16u2iODZ-bHBpnUtlkVsEsm-NM',   // 新生兒造型選擇紀錄（三店）
   SITE: 'https://xemepark.github.io/smallday-style/',
   STORES: ['台北店', '楊梅店', '台中店'],
@@ -47,7 +47,7 @@ function readErr_(e) {
   const m = String(e && e.message || e);
   let who = '';
   try { who = Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail(); } catch (x) {}
-  const acct = '（目前登入帳號：' + (who || '無法取得') + '）';
+  const acct = '（目前登入帳號：' + (who || '無法取得') + '｜' + m.slice(0, 160) + '）';
   if (/insufficient authentication scopes|scope/i.test(m)) return '授權不完整' + acct + '：請到 myaccount.google.com/connections 移除此應用程式的存取權後重新開啟本頁並同意授權';
   if (/permission|權限|not found|找不到|caller does not have/i.test(m)) return '沒有權限' + acct + '：這個帳號沒有被分享「新生兒造型選擇紀錄（三店）」。若帳號不對，請登出其他 Google 帳號或用無痕視窗開啟';
   return '讀取失敗' + acct + '：' + m;
