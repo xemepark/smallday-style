@@ -304,7 +304,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.26';
+const VERSION = '4.6.27';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
@@ -318,7 +318,7 @@ const LINE_NAME = STORE === '台中店' ? '小日子寫真館- 台中館' : '小
 /* 手機（含 iPad）才用分享選單與 LINE 預填連結；電腦改成直接下載圖片＋複製訊息 */
 const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 function lineText(item){
-  return ['【新生兒造型指定】',
+  return ['【小日子新生兒造型】',
     '姓名：' + item.name,
     '電話：' + fmtPhone(item.phone),
     '拍攝日期：' + fmtDate(item.date),
