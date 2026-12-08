@@ -295,7 +295,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.17';
+const VERSION = '4.6.18';
 const STORE = '台中店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taichung.json';   // 同步器產生，與網頁同站
@@ -893,7 +893,10 @@ async function saveShot(item){
     await loadH2C();
     const cv = await html2canvas($('#cap'), { scale: 2, useCORS: true, backgroundColor: '#FAF6F1' });
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-    const name = '小日子造型指定_' + item.no + '.png';
+    const pad = n => String(n).padStart(2, '0'), d = new Date();
+    const stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+    const clean = v => String(v || '').replace(/[\\/:*?"<>|\s]+/g, '');
+    const name = [String(item.date).replace(/\D/g, ''), clean(placeText(item)), clean(item.name), stamp].join('-') + '.png';
     const file = new File([blob], name, { type: 'image/png' });
     let shared = false;
     if (navigator.canShare && navigator.canShare({ files: [file] })){
