@@ -132,6 +132,17 @@ img{display:block;max-width:100%}
 .done .after .chip{background:#FBE3D9;color:var(--bad);font-weight:700;font-size:13px;padding:3px 12px;border-radius:999px}
 .done .after .line{display:inline-block;margin-top:2px;padding:10px 22px;border-radius:999px;background:#06C755;color:#fff;font-weight:700;font-size:17px;text-decoration:none}
 .done .after span:last-child{color:var(--ink2);font-size:14px}
+.done .after .step{font-size:13px;font-weight:700;color:var(--ink3);letter-spacing:.1em;margin-top:6px}
+.done .after #saveShot{max-width:320px;width:100%}
+.done .after #step2{display:flex;flex-direction:column;align-items:center;gap:6px}
+.done .after .skip{font-size:13px;color:var(--ink3);text-decoration:underline;margin-top:4px}
+#cap{padding:8px 4px 18px;background:var(--bg)}
+#shotOv{position:fixed;inset:0;z-index:99;background:rgba(30,25,22,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;overflow:auto}
+#shotOv[hidden]{display:none}
+#shotOv img{max-width:100%;max-height:68vh;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+#shotOv .ov-tip{color:#fff;font-weight:700;font-size:16px}
+#shotOv .ov-row{display:flex;gap:10px}
+#shotOv .ov-row .btn{min-width:120px}
 .done .note2{margin:14px 0 8px;color:var(--ink3);font-size:12.5px}
 .sum{background:var(--paper);border-radius:16px;padding:16px;margin:22px 0 16px;text-align:left;font-size:14px}
 .sum dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0 0 14px}
@@ -258,7 +269,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.6';
+const VERSION = '4.6.7';
 const STORE = '台中店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taichung.json';   // 同步器產生，與網頁同站
@@ -785,7 +796,7 @@ function renderDone(item, st, err){
   }[st];
   $('#done').className = 'done ' + st;
   $('#done').dataset.no = item.no;
-  $('#done').innerHTML = `
+  $('#done').innerHTML = `<div id="cap">
     <div class="ic">${head[0]}</div>
     <h2>${head[1]}</h2>
     ${head[2] ? `<div class="msg">${head[2]}</div>` : ''}
@@ -801,14 +812,63 @@ function renderDone(item, st, err){
       <div class="picked">${item.picks.map((p, i) => { const s = S.byId[p.id];
         return `<div class="p">${s ? `<img src="${esc(thumb(s))}" alt="" style="background:${tint(s)}">` : ''}<span class="uid">${esc(p.id)}</span></div>`; }).join('')}</div>
     </div>
-    ${st === 'ok' ? '<div class="after"><a class="line" href="' + LINE_URL + '" target="_blank" rel="noopener">已截圖？點此開啟 LINE 客服 ›</a><span>收到客服確認後，才算完成造型指定。</span></div><div class="note2">實際道具與佈置可能依現場狀況略有不同，敬請見諒，謝謝您！</div>' : ''}
-    <div class="no">單號 ${esc(item.no)}</div>
+    ${st === 'ok' ? '<div class="note2">實際道具與佈置可能依現場狀況略有不同，敬請見諒，謝謝您！</div>' : ''}
+    <div class="no">單號 ${esc(item.no)}</div></div>
+    ${st === 'ok' ? `<div class="after">
+      <div class="step">步驟 1</div><button class="btn block" id="saveShot">儲存此畫面截圖</button>
+      <div id="step2" hidden><div class="step">步驟 2</div><a class="line" href="${LINE_URL}" target="_blank" rel="noopener">開啟 LINE 客服，傳送截圖 ›</a></div>
+      <a href="#" class="skip" id="skipShot">我已自行截圖，直接開啟 LINE 客服</a>
+      <span>收到客服確認後，才算完成造型指定。</span></div>` : ''}
     ${st === 'ok' && SUBMIT_URL ? '<button class="btn ghost block" id="reNew" style="margin-top:18px">重新指定造型</button>' : ''}
     ${st === 'ok' && !SUBMIT_URL ? '<button class="btn ghost block" id="nextCust" style="margin-top:18px">模擬下一位客戶</button>' : ''}`;
+  const ss = $('#saveShot');
+  if (ss) ss.onclick = () => saveShot(item);
+  const sk = $('#skipShot');
+  if (sk) sk.onclick = e => { e.preventDefault(); revealLine(); location.href = LINE_URL; };
   const rn = $('#reNew');
   if (rn) rn.onclick = () => { ls.set('lastDone', null); S.restored = null; show('vStart'); };
   const nb = $('#nextCust');
   if (nb) nb.onclick = () => { fStart.reset(); S.availK = null; showPrev(); show('vStart'); };
+}
+/* ===== 一鍵存截圖：把完成畫面轉成圖片，存好後才出現 LINE 按鈕 ===== */
+function revealLine(){
+  const s2 = $('#step2'); if (s2) s2.hidden = false;
+  const sk = $('#skipShot'); if (sk) sk.hidden = true;
+  const ss = $('#saveShot'); if (ss){ ss.textContent = '再存一次截圖'; ss.classList.add('ghost'); }
+}
+function loadH2C(){
+  if (window.html2canvas) return Promise.resolve();
+  return new Promise((ok, no) => { const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+}
+async function saveShot(item){
+  const btn = $('#saveShot'), txt = btn.textContent;
+  btn.disabled = true; btn.textContent = '產生圖片中…';
+  try{
+    await loadH2C();
+    const cv = await html2canvas($('#cap'), { scale: 2, useCORS: true, backgroundColor: '#FAF6F1' });
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    const name = '小日子造型指定_' + item.no + '.png';
+    const file = new File([blob], name, { type: 'image/png' });
+    let shared = false;
+    if (navigator.canShare && navigator.canShare({ files: [file] })){
+      try{ await navigator.share({ files: [file] }); shared = true; }catch(e){ if (e && e.name === 'AbortError') shared = true; }
+    }
+    if (!shared) showShot(URL.createObjectURL(blob), name);
+    revealLine();
+  }catch(e){
+    toast('無法自動產生圖片，請直接用手機截圖');
+    revealLine();
+  }finally{ btn.disabled = false; if (btn.textContent === '產生圖片中…') btn.textContent = txt; }
+}
+function showShot(url, name){
+  let ov = $('#shotOv');
+  if (!ov){ ov = document.createElement('div'); ov.id = 'shotOv'; document.body.appendChild(ov); }
+  ov.innerHTML = `<div class="ov-tip">長按圖片 →「儲存影像／加入照片」</div><img src="${url}" alt="造型指定截圖">
+    <div class="ov-row"><a class="btn ghost" href="${url}" download="${esc(name)}">下載圖片</a><button class="btn" id="ovOk">存好了</button></div>`;
+  ov.hidden = false; document.body.style.overflow = 'hidden';
+  $('#ovOk').onclick = () => { ov.hidden = true; document.body.style.overflow = ''; };
 }
 /* ===== 取消指定：同一支電話＋同一個拍攝日 ===== */
 const fCancel = $('#fCancel');
