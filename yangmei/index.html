@@ -126,7 +126,7 @@ img{display:block;max-width:100%}
 .done .shot{margin:18px auto 0;max-width:420px;padding:16px 16px 18px;border-radius:14px;background:#FFF1EA;color:var(--bad);font-weight:700;font-size:17px;text-align:center;line-height:1.6}
 .done .shot .sh-t{color:var(--bad);font-weight:700;font-size:20px;margin-bottom:6px}
 .done .shot .sh-b{color:var(--ink);font-weight:700;font-size:17px;margin-bottom:6px}
-.done .shot .sh-r{color:var(--bad);font-weight:500;font-size:16px}
+.done .shot .sh-r{color:var(--bad);font-weight:500;font-size:min(16px,4.1vw)}
 .done .sum-t{font-weight:700;font-size:16px;text-align:left;margin-bottom:6px}
 .done .after{margin:20px auto 0;display:flex;flex-direction:column;align-items:center;gap:6px}
 .done .after .chip{background:#FBE3D9;color:var(--bad);font-weight:700;font-size:13px;padding:3px 12px;border-radius:999px}
@@ -136,14 +136,14 @@ img{display:block;max-width:100%}
 .done .after #saveShot{max-width:320px;width:100%}
 .done .after #step2{display:flex;flex-direction:column;align-items:center;gap:6px}
 .done .after .skip{font-size:13px;color:var(--ink3);text-decoration:underline;margin-top:4px}
-#cap{padding:8px 4px 18px;background:var(--bg)}
+#cap{padding:8px 0 18px;background:var(--bg)}
 #shotOv{position:fixed;inset:0;z-index:99;background:rgba(30,25,22,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;overflow:auto}
 #shotOv[hidden]{display:none}
 #shotOv img{max-width:100%;max-height:68vh;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.4)}
 #shotOv .ov-tip{color:#fff;font-weight:700;font-size:16px}
 #shotOv .ov-row{display:flex;gap:10px}
 #shotOv .ov-row .btn{min-width:120px}
-.done .note2{margin:14px 0 8px;color:var(--ink3);font-size:12.5px}
+.done .note2{white-space:nowrap;font-size:min(13px,3.4vw)!important;margin:14px 0 8px;color:var(--ink3);font-size:12.5px}
 .sum{background:var(--paper);border-radius:16px;padding:16px;margin:22px 0 16px;text-align:left;font-size:14px}
 .sum dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0 0 14px}
 .sum dt{color:var(--ink3)}.sum dd{margin:0}
@@ -269,7 +269,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.7';
+const VERSION = '4.6.8';
 const STORE = '楊梅店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-yangmei.json';   // 同步器產生，與網頁同站
@@ -797,7 +797,7 @@ function renderDone(item, st, err){
   $('#done').className = 'done ' + st;
   $('#done').dataset.no = item.no;
   $('#done').innerHTML = `<div id="cap">
-    <div class="ic">${head[0]}</div>
+    ${st === 'ok' ? '' : `<div class="ic">${head[0]}</div>`}
     <h2>${head[1]}</h2>
     ${head[2] ? `<div class="msg">${head[2]}</div>` : ''}
     ${st === 'ok' ? '<div class="shot"><div class="sh-t">重要提醒</div><div class="sh-b">此頁面不會自動傳送至小日子客服！</div><div class="sh-r">請截取此完整畫面，並透過 LINE 傳送給小日子客服，客服收到後才算完成造型指定喔！</div></div>' : ''}
@@ -812,8 +812,8 @@ function renderDone(item, st, err){
       <div class="picked">${item.picks.map((p, i) => { const s = S.byId[p.id];
         return `<div class="p">${s ? `<img src="${esc(thumb(s))}" alt="" style="background:${tint(s)}">` : ''}<span class="uid">${esc(p.id)}</span></div>`; }).join('')}</div>
     </div>
-    ${st === 'ok' ? '<div class="note2">實際道具與佈置可能依現場狀況略有不同，敬請見諒，謝謝您！</div>' : ''}
-    <div class="no">單號 ${esc(item.no)}</div></div>
+    ${st === 'ok' ? '<div class="note2">實際道具與佈置可能依狀況略有不同，請見諒，謝謝！</div>' : ''}
+    ${st === 'ok' ? '' : `<div class="no">單號 ${esc(item.no)}</div>`}</div>
     ${st === 'ok' ? `<div class="after">
       <div class="step">步驟 1</div><button class="btn block" id="saveShot">儲存此畫面截圖</button>
       <div id="step2" hidden><div class="step">步驟 2</div><a class="line" href="${LINE_URL}" target="_blank" rel="noopener">開啟 LINE 客服，傳送截圖 ›</a></div>
