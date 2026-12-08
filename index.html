@@ -199,6 +199,11 @@ img{display:block;max-width:100%}
 .done.ok #cap{padding-top:0}
 .done.ok .shot{margin-top:0;padding-top:6px}
 .done.ok .shot .sh-t,.done.ok .shot .sh-b{line-height:1.25}
+#shotOv .dl-box{background:#fff;border-radius:16px;padding:20px 22px;max-width:440px;width:100%;color:var(--ink);text-align:left}
+#shotOv .dl-t{font-weight:700;font-size:18px;margin-bottom:8px;text-align:center}
+#shotOv .dl-box ol{margin:0 0 10px;padding-left:22px;line-height:1.8;font-size:15px}
+#shotOv #dlTxt{width:100%;box-sizing:border-box;height:200px;font-size:14px;line-height:1.5;padding:10px;border:1px solid #ddd;border-radius:10px;resize:none;font-family:inherit}
+#shotOv .dl-box .ov-row{justify-content:center;margin-top:12px}
 </style>
 </head>
 <body>
@@ -299,7 +304,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.25';
+const VERSION = '4.6.26';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
@@ -309,9 +314,11 @@ const EAGER = 15;                      // 第一屏直接載入的縮圖數
 const LINE_URL = STORE === '台中店' ? 'https://lin.ee/O0dbJSn4' : 'https://lin.ee/qUkhmn1';   // 小日子客服 LINE（台中店／台北・楊梅）
 const LINE_OA = STORE === '台中店' ? '@106jricf' : '@smallday305';                              // 官方帳號 ID（用來預填訊息）
 /* 開啟官方 LINE 聊天室並預填造型指定內容，客人按「傳送」即可 */
-function lineUrl(item){
-  if (!item) return LINE_URL;
-  const txt = ['【新生兒造型指定】',
+const LINE_NAME = STORE === '台中店' ? '小日子寫真館- 台中館' : '小日子寫真館2館';
+/* 手機（含 iPad）才用分享選單與 LINE 預填連結；電腦改成直接下載圖片＋複製訊息 */
+const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+function lineText(item){
+  return ['【新生兒造型指定】',
     '姓名：' + item.name,
     '電話：' + fmtPhone(item.phone),
     '拍攝日期：' + fmtDate(item.date),
@@ -320,7 +327,25 @@ function lineUrl(item){
     '造型：',
     ...item.picks.map(p => p.id),
     '👉 傳送後，請接著傳送剛剛儲存的截圖'].join('\n');
-  return 'https://line.me/R/oaMessage/' + encodeURIComponent(LINE_OA) + '/?' + encodeURIComponent(txt);
+}
+function lineUrl(item){
+  if (!item) return LINE_URL;
+  return 'https://line.me/R/oaMessage/' + encodeURIComponent(LINE_OA) + '/?' + encodeURIComponent(lineText(item));
+}
+/* 電腦版：LINE 預填連結只會開網頁，改成複製訊息並說明怎麼貼到 LINE 電腦版 */
+function desktopLine(item){
+  const txt = lineText(item);
+  const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('訊息已複製')).catch(() => { const ta = $('#dlTxt'); ta.select(); document.execCommand('copy'); toast('訊息已複製'); });
+  let ov = $('#shotOv');
+  if (!ov){ ov = document.createElement('div'); ov.id = 'shotOv'; document.body.appendChild(ov); }
+  ov.innerHTML = `<div class="dl-box"><div class="dl-t">用電腦傳給小日子客服</div>
+    <ol><li>開啟 <b>LINE 電腦版</b>，搜尋「<b>${esc(LINE_NAME)}</b>」</li><li>在對話框<b>貼上</b>下面的訊息並送出</li><li>再把剛剛<b>下載的截圖</b>拖進對話框傳送</li></ol>
+    <textarea id="dlTxt" readonly>${esc(txt)}</textarea>
+    <div class="ov-row"><button class="btn ghost" id="dlCopy">再複製一次</button><button class="btn" id="ovOk">完成</button></div></div>`;
+  ov.hidden = false; document.body.style.overflow = 'hidden';
+  $('#dlCopy').onclick = copy;
+  $('#ovOk').onclick = () => { ov.hidden = true; document.body.style.overflow = ''; };
+  copy();
 }
 const PLACE = '月子中心';             // 拍攝地點固定為月子中心
 
@@ -872,7 +897,9 @@ function renderDone(item, st, err){
   const ag = $('#again');
   if (ag) ag.onclick = e => { e.preventDefault(); saveShot(item); };
   const sk = $('#skipShot');
-  if (sk) sk.onclick = e => { e.preventDefault(); revealLine(); location.href = lineUrl(item); };
+  if (sk) sk.onclick = e => { e.preventDefault(); revealLine(); if (IS_MOBILE) location.href = lineUrl(item); else desktopLine(item); };
+  const ln = $('#step2 .line');
+  if (ln) ln.onclick = e => { if (!IS_MOBILE){ e.preventDefault(); desktopLine(item); } };
   const rn = $('#reNew');
   if (rn) rn.onclick = () => { ls.set('lastDone', null); S.restored = null; show('vStart'); };
   const nb = $('#nextCust');
@@ -907,7 +934,11 @@ async function saveShot(item){
     const name = ['指定造型', String(item.date).replace(/\D/g, ''), clean(placeText(item)), clean(item.name), stamp].join('-') + '.png';
     const file = new File([blob], name, { type: 'image/png' });
     let shared = false;
-    if (navigator.canShare && navigator.canShare({ files: [file] })){
+    if (!IS_MOBILE){
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      toast('截圖已下載');
+      shared = true;
+    } else if (navigator.canShare && navigator.canShare({ files: [file] })){
       try{ await navigator.share({ files: [file] }); shared = true; }catch(e){ if (e && e.name === 'AbortError') shared = true; }
     }
     if (!shared) showShot(URL.createObjectURL(blob), name);
