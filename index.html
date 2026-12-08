@@ -295,7 +295,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.18';
+const VERSION = '4.6.19';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
@@ -896,7 +896,7 @@ async function saveShot(item){
     const pad = n => String(n).padStart(2, '0'), d = new Date();
     const stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
     const clean = v => String(v || '').replace(/[\\/:*?"<>|\s]+/g, '');
-    const name = [String(item.date).replace(/\D/g, ''), clean(placeText(item)), clean(item.name), stamp].join('-') + '.png';
+    const name = ['指定造型', String(item.date).replace(/\D/g, ''), clean(placeText(item)), clean(item.name), stamp].join('-') + '.png';
     const file = new File([blob], name, { type: 'image/png' });
     let shared = false;
     if (navigator.canShare && navigator.canShare({ files: [file] })){
