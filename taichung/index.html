@@ -191,8 +191,10 @@ img{display:block;max-width:100%}
 .done.ok .after{margin-top:4px;gap:2px}
 .done.ok #reNew{margin-top:10px!important;min-height:40px;padding:8px 22px}
 .done.ok{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
-.done.ok .sum dl{grid-template-columns:auto 1fr auto auto;gap:4px 8px;font-size:min(14px,3.6vw)}
-.done.ok .sum dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.done.ok .sum dl{grid-template-columns:auto auto auto minmax(0,1fr);gap:4px 8px;font-size:min(14px,3.6vw)}
+.done.ok .sum dd:nth-of-type(odd){padding-right:6px}
+.done.ok .sum dd{line-height:1.5}
+.done.ok .sum dd:nth-of-type(odd){white-space:nowrap}
 </style>
 </head>
 <body>
@@ -293,7 +295,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.13';
+const VERSION = '4.6.14';
 const STORE = '台中店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taichung.json';   // 同步器產生，與網頁同站
