@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>小日子寫真館 台中店｜新生兒造型選擇</title>
-<meta name="description" content="小日子寫真館台中店新生兒寫真造型選擇 v4.6.0">
+<title>小日子寫真館新生兒造型挑選</title>
+<meta name="description" content="小日子寫真館新生兒造型挑選">
 <style>
 :root{
   --bg:#FAF6F1; --paper:#FFFFFF; --ink:#3B3330; --ink2:#7A6E68; --ink3:#A89D96;
@@ -249,7 +249,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.1';
+const VERSION = '4.6.2';
 const STORE = '台中店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taichung.json';   // 同步器產生，與網頁同站
@@ -682,7 +682,7 @@ function renderGrid(){
     return;
   }
   const list = S.all.filter(s => !S.taken.has(s.id));
-  if (!list.length){ $('#count').textContent = ''; g.innerHTML = `<div class="empty"><div class="big">${S.all.length ? '這天的造型已被選完' : esc(STORE) + '造型整理中'}</div>請洽詢您的專屬業務</div>`; return; }
+  if (!list.length){ $('#count').textContent = ''; g.innerHTML = `<div class="empty"><div class="big">${S.all.length ? '這天的造型已被選完' : '造型整理中'}</div>請洽詢您的專屬業務</div>`; return; }
   $('#count').textContent = `共 ${list.length} 個造型可選`;
   g.innerHTML = list.map((s, k) => `<div class="card" data-id="${esc(s.id)}" role="button" tabindex="0" aria-pressed="false" aria-label="${esc(s.name)}">
       <div class="ph" style="background:${tint(s)}"><img ${k < EAGER || Pre.done.has(thumb(s)) ? `src="${esc(thumb(s))}"` : `data-src="${esc(thumb(s))}"`} ${k < EAGER ? 'fetchpriority="high"' : ''} data-jpg="${esc(jpgOf(s))}" alt="" width="360" height="450" decoding="async" onload="this.classList.add('ld')" onerror="if(this.dataset.jpg&&!this.src.endsWith('.jpg')){this.src=this.dataset.jpg}else{this.classList.add('ld');this.style.visibility='hidden'}"></div>
