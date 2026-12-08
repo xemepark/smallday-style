@@ -293,7 +293,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.12';
+const VERSION = '4.6.13';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
@@ -822,7 +822,7 @@ function renderDone(item, st, err){
   $('#done').dataset.no = item.no;
   $('#done').innerHTML = `<div id="cap">
     ${st === 'ok' ? '' : `<div class="ic">${head[0]}</div>`}
-    <h2>${head[1]}</h2>
+    ${st === 'ok' ? '' : `<h2>${head[1]}</h2>`}
     ${head[2] ? `<div class="msg">${head[2]}</div>` : ''}
     ${st === 'ok' ? '<div class="shot"><div class="sh-t">重要提醒</div><div class="sh-b">此頁面不會自動傳送至小日子客服！</div><div class="sh-r">請截取此完整畫面，並透過 LINE 傳送給小日子客服，客服收到後才算完成造型指定喔！</div></div>' : ''}
     <div class="sum">
