@@ -123,7 +123,16 @@ img{display:block;max-width:100%}
 .done h2{font-family:var(--serif);margin:0 0 6px;font-size:24px}
 .done .msg{color:var(--ink2);font-size:14px}
 .done .msg .note{display:block;margin-top:8px;color:var(--bad);font-weight:500}
-.done .shot{margin:18px auto 0;max-width:420px;padding:14px 16px;border:2px solid var(--bad);border-radius:14px;background:#FFF4EF;color:var(--bad);font-weight:700;font-size:17px;line-height:1.6;text-align:center}
+.done .shot{margin:18px auto 0;max-width:420px;padding:16px 16px 18px;border-radius:14px;background:#FFF1EA;color:var(--bad);font-weight:700;font-size:17px;text-align:center;line-height:1.6}
+.done .shot .sh-t{color:var(--bad);font-weight:700;font-size:20px;margin-bottom:6px}
+.done .shot .sh-b{color:var(--ink);font-weight:700;font-size:17px;margin-bottom:6px}
+.done .shot .sh-r{color:var(--bad);font-weight:500;font-size:16px}
+.done .sum-t{font-weight:700;font-size:16px;text-align:left;margin-bottom:6px}
+.done .after{margin:20px auto 0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.done .after .chip{background:#FBE3D9;color:var(--bad);font-weight:700;font-size:13px;padding:3px 12px;border-radius:999px}
+.done .after b{font-size:18px}
+.done .after span:last-child{color:var(--ink2);font-size:14px}
+.done .note2{margin:14px 0 8px;color:var(--ink3);font-size:12.5px}
 .sum{background:var(--paper);border-radius:16px;padding:16px;margin:22px 0 16px;text-align:left;font-size:14px}
 .sum dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0 0 14px}
 .sum dt{color:var(--ink3)}.sum dd{margin:0}
@@ -249,7 +258,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.2';
+const VERSION = '4.6.3';
 const STORE = '楊梅店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-yangmei.json';   // 同步器產生，與網頁同站
@@ -768,7 +777,7 @@ $('#sendBtn').addEventListener('click', async () => {
 function renderDone(item, st, err){
   const head = {
     wait: ['<div class="spin"></div>', '傳送中…', '請稍候，正在送出您的選擇'],
-    ok:   ['<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', '已送出', '我們已收到您選擇的造型，會盡可能為寶寶準備。<span class="note">實際道具與佈置可能依現場狀況略有不同，<br>敬請見諒，謝謝您！</span>'],
+    ok:   ['<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', '造型選擇完成！', '您已完成寶寶的造型選擇，<br>請依照以下步驟完成指定。'],
     net:  ['<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>', '尚未送出', '網路不穩定，恢復連線後會自動送出，<br>請不要關閉此頁面'],
     bad:  ['<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>', '送出失敗', esc(err || '') + '<br>請截圖此畫面並告知您的專屬業務']
   }[st];
@@ -778,17 +787,19 @@ function renderDone(item, st, err){
     <div class="ic">${head[0]}</div>
     <h2>${head[1]}</h2>
     <div class="msg">${head[2]}</div>
-    ${st === 'ok' ? '<div class="shot">請截取此畫面，回傳給小日子客服，<br>才算完成造型指定喔！</div>' : ''}
+    ${st === 'ok' ? '<div class="shot"><div class="sh-t">重要提醒</div><div class="sh-b">此頁面不會自動傳送至小日子客服！</div><div class="sh-r">請截取此完整畫面，並透過 LINE 傳送給小日子客服，客服收到後才算完成造型指定喔！</div></div>' : ''}
     <div class="sum">
+      ${st === 'ok' ? '<div class="sum-t">客戶資料</div>' : ''}
       <dl>
         <dt>客戶姓名</dt><dd>${esc(item.name)}</dd>
         <dt>聯絡電話</dt><dd>${esc(fmtPhone(item.phone))}</dd>
         <dt>拍攝日期</dt><dd>${esc(fmtDate(item.date))}</dd>
-        <dt>月子中心</dt><dd>${esc(placeText(item))}</dd>
+        <dt>月中/地點</dt><dd>${esc(placeText(item))}</dd>
       </dl>
       <div class="picked">${item.picks.map((p, i) => { const s = S.byId[p.id];
         return `<div class="p">${s ? `<img src="${esc(thumb(s))}" alt="" style="background:${tint(s)}">` : ''}<span class="uid">${esc(p.id)}</span></div>`; }).join('')}</div>
     </div>
+    ${st === 'ok' ? '<div class="after"><span class="chip">尚待客服確認</span><b>請截圖回傳 LINE 客服</b><span>收到客服確認後，才算完成造型指定。</span></div><div class="note2">實際道具與佈置可能依現場狀況略有不同，敬請見諒，謝謝您！</div>' : ''}
     <div class="no">單號 ${esc(item.no)}</div>
     ${st === 'ok' && !SUBMIT_URL ? '<button class="btn ghost block" id="nextCust" style="margin-top:18px">模擬下一位客戶</button>' : ''}`;
   const nb = $('#nextCust');
