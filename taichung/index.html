@@ -295,7 +295,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.16';
+const VERSION = '4.6.17';
 const STORE = '台中店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taichung.json';   // 同步器產生，與網頁同站
@@ -828,7 +828,7 @@ $('#sendBtn').addEventListener('click', async () => {
 });
 function renderDone(item, st, err){
   const head = {
-    wait: ['<div class="spin"></div>', '傳送中…', '請稍候，正在送出您的選擇'],
+    wait: ['<div class="spin"></div>', '整理中…', '請稍候，正在整理您的選擇'],
     ok:   ['<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', '造型選擇完成！', ''],
     net:  ['<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>', '尚未送出', '網路不穩定，恢復連線後會自動送出，<br>請不要關閉此頁面'],
     bad:  ['<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>', '送出失敗', esc(err || '') + '<br>請截圖此畫面並告知您的專屬業務']
