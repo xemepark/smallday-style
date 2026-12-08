@@ -130,7 +130,7 @@ img{display:block;max-width:100%}
 .done .sum-t{font-weight:700;font-size:16px;text-align:left;margin-bottom:6px}
 .done .after{margin:20px auto 0;display:flex;flex-direction:column;align-items:center;gap:6px}
 .done .after .chip{background:#FBE3D9;color:var(--bad);font-weight:700;font-size:13px;padding:3px 12px;border-radius:999px}
-.done .after b{font-size:18px}
+.done .after .line{display:inline-block;margin-top:2px;padding:10px 22px;border-radius:999px;background:#06C755;color:#fff;font-weight:700;font-size:17px;text-decoration:none}
 .done .after span:last-child{color:var(--ink2);font-size:14px}
 .done .note2{margin:14px 0 8px;color:var(--ink3);font-size:12.5px}
 .sum{background:var(--paper);border-radius:16px;padding:16px;margin:22px 0 16px;text-align:left;font-size:14px}
@@ -258,13 +258,14 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.3';
+const VERSION = '4.6.4';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
 const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqjTWypeYS8Ao1LAslSTWCmFJg-aHHjZhXl9blSilst_o6oFIN/exec';                 // Apps Script /exec 網址；留空 = 示範模式
 const MAX_PICK = 3;
 const EAGER = 15;                      // 第一屏直接載入的縮圖數
+const LINE_URL = STORE === '台中店' ? 'https://lin.ee/O0dbJSn4' : 'https://lin.ee/qUkhmn1';   // 小日子客服 LINE（台中店／台北・楊梅）
 const PLACE = '月子中心';             // 拍攝地點固定為月子中心
 
 /* ===== 示範資料（台北店 181 筆） ===== */
@@ -799,7 +800,7 @@ function renderDone(item, st, err){
       <div class="picked">${item.picks.map((p, i) => { const s = S.byId[p.id];
         return `<div class="p">${s ? `<img src="${esc(thumb(s))}" alt="" style="background:${tint(s)}">` : ''}<span class="uid">${esc(p.id)}</span></div>`; }).join('')}</div>
     </div>
-    ${st === 'ok' ? '<div class="after"><span class="chip">尚待客服確認</span><b>請截圖回傳 LINE 客服</b><span>收到客服確認後，才算完成造型指定。</span></div><div class="note2">實際道具與佈置可能依現場狀況略有不同，敬請見諒，謝謝您！</div>' : ''}
+    ${st === 'ok' ? '<div class="after"><span class="chip">尚待客服確認</span><a class="line" href="' + LINE_URL + '" target="_blank" rel="noopener">請截圖回傳 LINE 客服 ›</a><span>收到客服確認後，才算完成造型指定。</span></div><div class="note2">實際道具與佈置可能依現場狀況略有不同，敬請見諒，謝謝您！</div>' : ''}
     <div class="no">單號 ${esc(item.no)}</div>
     ${st === 'ok' && !SUBMIT_URL ? '<button class="btn ghost block" id="nextCust" style="margin-top:18px">模擬下一位客戶</button>' : ''}`;
   const nb = $('#nextCust');
