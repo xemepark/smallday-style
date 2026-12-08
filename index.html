@@ -258,7 +258,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.4';
+const VERSION = '4.6.5';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
@@ -524,6 +524,7 @@ function init(d){
   /* 預先解碼前幾張縮圖，進到選圖畫面時直接出現 */
   preloadAll(S.all);
   if (!$('#vPick').hidden){ renderGrid(); renderTray(); }
+  if (S.restored && !$('#vDone').hidden && $('#done').dataset.no === S.restored.no) renderDone(S.restored, 'ok');
 }
 
 /* ===== 示範用後端：規則與 Sync.gs 完全相同，紀錄存在本機 ===== */
@@ -588,7 +589,7 @@ fStart.addEventListener('input', e => { if (e.target.name) markBad(e.target.name
 /* 不自動帶入（同一支手機可能換人用）；有上次資料時提供「帶入」 */
 /* 網址加 ?reset 或 #reset：清除這台裝置上的上次資料、待送佇列與示範紀錄 */
 function hardReset(){
-  ['cust','queue','demo_bk'].forEach(k => ls.set(k, null));
+  ['cust','queue','demo_bk','lastDone'].forEach(k => ls.set(k, null)); S.restored = null;
   S.cust = {}; S.list = []; fStart.reset(); S.availK = null;
   if (!SUBMIT_URL) Demo.save([]);
   showPrev(); show('vStart'); toast('已重設，可以開始新的客戶');
@@ -800,9 +801,12 @@ function renderDone(item, st, err){
       <div class="picked">${item.picks.map((p, i) => { const s = S.byId[p.id];
         return `<div class="p">${s ? `<img src="${esc(thumb(s))}" alt="" style="background:${tint(s)}">` : ''}<span class="uid">${esc(p.id)}</span></div>`; }).join('')}</div>
     </div>
-    ${st === 'ok' ? '<div class="after"><span class="chip">尚待客服確認</span><a class="line" href="' + LINE_URL + '" target="_blank" rel="noopener">請截圖回傳 LINE 客服 ›</a><span>收到客服確認後，才算完成造型指定。</span></div><div class="note2">實際道具與佈置可能依現場狀況略有不同，敬請見諒，謝謝您！</div>' : ''}
+    ${st === 'ok' ? '<div class="after"><span class="chip">尚待客服確認</span><a class="line" href="' + LINE_URL + '" target="_blank" rel="noopener">已截圖？點此開啟 LINE 客服 ›</a><span>收到客服確認後，才算完成造型指定。</span></div><div class="note2">實際道具與佈置可能依現場狀況略有不同，敬請見諒，謝謝您！</div>' : ''}
     <div class="no">單號 ${esc(item.no)}</div>
+    ${st === 'ok' && SUBMIT_URL ? '<button class="btn ghost block" id="reNew" style="margin-top:18px">重新指定造型</button>' : ''}
     ${st === 'ok' && !SUBMIT_URL ? '<button class="btn ghost block" id="nextCust" style="margin-top:18px">模擬下一位客戶</button>' : ''}`;
+  const rn = $('#reNew');
+  if (rn) rn.onclick = () => { ls.set('lastDone', null); S.restored = null; show('vStart'); };
   const nb = $('#nextCust');
   if (nb) nb.onclick = () => { fStart.reset(); S.availK = null; showPrev(); show('vStart'); };
 }
@@ -889,6 +893,7 @@ function renderCancelled(r){
     <div class="no">已取消的單號 ${esc(r.no)}・取消時間 ${esc(r.at)}</div>
     <button class="btn ghost block" id="reStart" style="margin-top:18px">重新指定造型</button>`;
   $('#reStart').onclick = () => show('vStart');
+  ls.set('lastDone', null); S.restored = null;
   show('vDone');
 }
 let flushing = false;
@@ -911,6 +916,7 @@ async function flush(){
         else toast('先前的選擇有造型已被選走，請重新挑選');
         continue;
       }
+      if (res.ok) ls.set('lastDone', { item, at: Date.now() });   // 記住最近一次送出結果，回到頁面可再截圖
       if (onScreen()) renderDone(item, res.ok ? 'ok' : 'bad', res.error);
       else if (res.ok) toast('先前的選擇已成功送出');
     }
@@ -940,6 +946,12 @@ setInterval(() => { if ((ls.get('queue') || []).length) flush(); }, 15000);
   }catch(e){}
 })();
 load();
+/* 2 小時內送出過 → 重新打開頁面時回到完成畫面（客人從 LINE 返回時可補截圖） */
+(() => {
+  const L = ls.get('lastDone');
+  if (wantReset() || !L || !L.item || Date.now() - L.at > 2 * 3600000) return;
+  S.restored = L.item; renderDone(L.item, 'ok'); show('vDone');
+})();
 flush();
 }
 </script>
