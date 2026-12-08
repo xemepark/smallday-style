@@ -196,7 +196,7 @@ img{display:block;max-width:100%}
   <div class="tray"><div class="tray-in">
     <div class="slots" id="slots"></div>
     <div class="tray-txt" id="trayTxt"></div>
-    <button class="btn" id="sendBtn" disabled>確認送出</button>
+    <button class="btn" id="sendBtn" disabled>確認</button>
   </div></div>
 </section>
 
@@ -249,7 +249,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.0';
+const VERSION = '4.6.1';
 const STORE = '台中店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taichung.json';   // 同步器產生，與網頁同站
@@ -729,7 +729,7 @@ function renderTray(){
   }
   $('#slots').innerHTML = h;
   const n = S.list.length, left = S.maxPick - n;
-  $('#trayTxt').innerHTML = `<b>已選 ${n} / ${S.maxPick}</b><br>${!n ? '請至少選 1 個' : left ? `還可再選 ${left} 個` : '已選滿，請按確認送出'}`;
+  $('#trayTxt').innerHTML = `<b>已選 ${n} / ${S.maxPick}</b><br>${!n ? '請至少選 1 個' : left ? `還可再選 ${left} 個` : '已選滿，請按確認'}`;
   $('#sendBtn').disabled = n === 0;
 }
 $('#slots').addEventListener('click', e => { const r = e.target.closest('[data-rm]'); if (r) toggle(r.dataset.rm); });
@@ -840,7 +840,7 @@ $('#cxEdit').addEventListener('click', async () => {
   catch(err){ S.availK = null; S.taken = new Set(); S.unverified = true; }
   b.disabled = false; b.textContent = '修改造型';
   S.list = (res.ids || []).filter(id => !S.taken.has(id)).slice(0, S.maxPick);
-  $('#notice').textContent = '已帶入您原本選的造型，可以增減後按「確認送出」，送出後以新的選擇為準，記得再截圖回傳小日子客服。';
+  $('#notice').textContent = '已帶入您原本選的造型，可以增減後按「確認」，送出後以新的選擇為準，記得再截圖回傳小日子客服。';
   $('#notice').hidden = false;
   goPick();
 });
