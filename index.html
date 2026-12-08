@@ -299,7 +299,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.24';
+const VERSION = '4.6.25';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
@@ -317,7 +317,8 @@ function lineUrl(item){
     '拍攝日期：' + fmtDate(item.date),
     '月中/地點：' + placeText(item),
     '造型庫：http://' + ({ '台北店': 'a192.yosee.tw', '楊梅店': 'a305.yosee.tw', '台中店': 'a139.yosee.tw' }[STORE] || location.host),
-    '造型：' + item.picks.map(p => p.id).join('、'),
+    '造型：',
+    ...item.picks.map(p => p.id),
     '👉 傳送後，請接著傳送剛剛儲存的截圖'].join('\n');
   return 'https://line.me/R/oaMessage/' + encodeURIComponent(LINE_OA) + '/?' + encodeURIComponent(txt);
 }
