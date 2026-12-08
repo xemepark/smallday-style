@@ -295,7 +295,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.14';
+const VERSION = '4.6.15';
 const STORE = '台中店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taichung.json';   // 同步器產生，與網頁同站
@@ -303,6 +303,18 @@ const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbyUyogPXJhCoZMCEicqj
 const MAX_PICK = 3;
 const EAGER = 15;                      // 第一屏直接載入的縮圖數
 const LINE_URL = STORE === '台中店' ? 'https://lin.ee/O0dbJSn4' : 'https://lin.ee/qUkhmn1';   // 小日子客服 LINE（台中店／台北・楊梅）
+const LINE_OA = STORE === '台中店' ? '@106jricf' : '@smallday305';                              // 官方帳號 ID（用來預填訊息）
+/* 開啟官方 LINE 聊天室並預填造型指定內容，客人按「傳送」即可 */
+function lineUrl(item){
+  if (!item) return LINE_URL;
+  const txt = ['【新生兒造型指定】',
+    '姓名：' + item.name,
+    '電話：' + fmtPhone(item.phone),
+    '拍攝日期：' + fmtDate(item.date),
+    '月中/地點：' + placeText(item),
+    '造型：' + item.picks.map(p => p.id).join('、')].join('\n');
+  return 'https://line.me/R/oaMessage/' + encodeURIComponent(LINE_OA) + '/?' + encodeURIComponent(txt);
+}
 const PLACE = '月子中心';             // 拍攝地點固定為月子中心
 
 /* ===== 示範資料（台北店 181 筆） ===== */
@@ -844,7 +856,7 @@ function renderDone(item, st, err){
       <span>收到客服確認後，才算完成造型指定。</span></div>
       <div class="dock" id="dock">
         <div id="step1"><div class="step">步驟 1／2</div><button class="btn block" id="saveShot">儲存此畫面截圖</button></div>
-        <div id="step2" hidden><div class="step">步驟 2／2 ・ 截圖已存好</div><a class="line" href="${LINE_URL}" target="_blank" rel="noopener">開啟 LINE 客服，傳送截圖 ›</a><a href="#" class="skip" id="again">再存一次截圖</a></div>
+        <div id="step2" hidden><div class="step">步驟 2／2 ・ 截圖已存好</div><a class="line" href="${lineUrl(item)}" target="_blank" rel="noopener">開啟 LINE 客服，傳送造型與截圖 ›</a><a href="#" class="skip" id="again">再存一次截圖</a></div>
       </div>` : ''}
     ${st === 'ok' && SUBMIT_URL ? '<button class="btn ghost block" id="reNew" style="margin-top:18px">重新指定造型</button>' : ''}
     ${st === 'ok' && !SUBMIT_URL ? '<button class="btn ghost block" id="nextCust" style="margin-top:18px">模擬下一位客戶</button>' : ''}`;
@@ -853,7 +865,7 @@ function renderDone(item, st, err){
   const ag = $('#again');
   if (ag) ag.onclick = e => { e.preventDefault(); saveShot(item); };
   const sk = $('#skipShot');
-  if (sk) sk.onclick = e => { e.preventDefault(); revealLine(); location.href = LINE_URL; };
+  if (sk) sk.onclick = e => { e.preventDefault(); revealLine(); location.href = lineUrl(item); };
   const rn = $('#reNew');
   if (rn) rn.onclick = () => { ls.set('lastDone', null); S.restored = null; show('vStart'); };
   const nb = $('#nextCust');
