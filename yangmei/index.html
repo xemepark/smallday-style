@@ -132,6 +132,15 @@ img{display:block;max-width:100%}
 .done .after .chip{background:#FBE3D9;color:var(--bad);font-weight:700;font-size:13px;padding:3px 12px;border-radius:999px}
 .done .after .line{display:inline-block;margin-top:2px;padding:10px 22px;border-radius:999px;background:#06C755;color:#fff;font-weight:700;font-size:17px;text-decoration:none}
 .done .after span:last-child{color:var(--ink2);font-size:14px}
+.done.ok{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.done .dock{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px 20px calc(12px + env(safe-area-inset-bottom));background:rgba(250,246,241,.97);box-shadow:0 -4px 16px rgba(0,0,0,.08);text-align:center}
+.done .dock>div{max-width:420px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:6px}
+.done .dock>div[hidden]{display:none}
+.done .dock .step{font-size:13px;font-weight:700;color:var(--ink3);letter-spacing:.06em}
+.done .dock .line{display:block;width:100%;padding:13px 0;border-radius:999px;background:#06C755;color:#fff;font-weight:700;font-size:17px;text-decoration:none}
+.done .dock .skip{font-size:13px;color:var(--ink3);text-decoration:underline}
+.done .dock .line.pulse{animation:pulse 1s ease 2}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05);box-shadow:0 0 0 8px rgba(6,199,85,.2)}}
 .done .after .step{font-size:13px;font-weight:700;color:var(--ink3);letter-spacing:.1em;margin-top:6px}
 .done .after #saveShot{max-width:320px;width:100%}
 .done .after #step2{display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -169,6 +178,19 @@ img{display:block;max-width:100%}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(10px);background:rgba(40,33,30,.9);color:#fff;font-size:14px;padding:9px 16px;border-radius:999px;opacity:0;transition:.25s;z-index:80;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .ft{text-align:center;font-size:11.5px;color:var(--ink3);padding:24px 0 0}
+.done.ok{padding-top:calc(14px + env(safe-area-inset-top))}
+.done.ok h2{margin:0 0 4px;font-size:22px}
+.done.ok .shot{margin-top:8px;padding:10px 14px 12px;line-height:1.5}
+.done.ok .shot .sh-t{font-size:18px;margin-bottom:2px}
+.done.ok .shot .sh-b{margin-bottom:2px}
+.done.ok .sum{margin:10px 0 6px;padding:12px 14px}
+.done.ok .sum-t{margin-bottom:4px}
+.done.ok .sum dl{gap:2px 14px;margin-bottom:10px}
+.done.ok .note2{margin:4px 0 0}
+.done.ok #cap{padding:4px 0 10px}
+.done.ok .after{margin-top:4px;gap:2px}
+.done.ok #reNew{margin-top:10px!important;min-height:40px;padding:8px 22px}
+.done.ok{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -269,7 +291,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.8';
+const VERSION = '4.6.10';
 const STORE = '楊梅店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-yangmei.json';   // 同步器產生，與網頁同站
@@ -815,14 +837,18 @@ function renderDone(item, st, err){
     ${st === 'ok' ? '<div class="note2">實際道具與佈置可能依狀況略有不同，請見諒，謝謝！</div>' : ''}
     ${st === 'ok' ? '' : `<div class="no">單號 ${esc(item.no)}</div>`}</div>
     ${st === 'ok' ? `<div class="after">
-      <div class="step">步驟 1</div><button class="btn block" id="saveShot">儲存此畫面截圖</button>
-      <div id="step2" hidden><div class="step">步驟 2</div><a class="line" href="${LINE_URL}" target="_blank" rel="noopener">開啟 LINE 客服，傳送截圖 ›</a></div>
       <a href="#" class="skip" id="skipShot">我已自行截圖，直接開啟 LINE 客服</a>
-      <span>收到客服確認後，才算完成造型指定。</span></div>` : ''}
+      <span>收到客服確認後，才算完成造型指定。</span></div>
+      <div class="dock" id="dock">
+        <div id="step1"><div class="step">步驟 1／2</div><button class="btn block" id="saveShot">儲存此畫面截圖</button></div>
+        <div id="step2" hidden><div class="step">步驟 2／2 ・ 截圖已存好</div><a class="line" href="${LINE_URL}" target="_blank" rel="noopener">開啟 LINE 客服，傳送截圖 ›</a><a href="#" class="skip" id="again">再存一次截圖</a></div>
+      </div>` : ''}
     ${st === 'ok' && SUBMIT_URL ? '<button class="btn ghost block" id="reNew" style="margin-top:18px">重新指定造型</button>' : ''}
     ${st === 'ok' && !SUBMIT_URL ? '<button class="btn ghost block" id="nextCust" style="margin-top:18px">模擬下一位客戶</button>' : ''}`;
   const ss = $('#saveShot');
   if (ss) ss.onclick = () => saveShot(item);
+  const ag = $('#again');
+  if (ag) ag.onclick = e => { e.preventDefault(); saveShot(item); };
   const sk = $('#skipShot');
   if (sk) sk.onclick = e => { e.preventDefault(); revealLine(); location.href = LINE_URL; };
   const rn = $('#reNew');
@@ -832,9 +858,10 @@ function renderDone(item, st, err){
 }
 /* ===== 一鍵存截圖：把完成畫面轉成圖片，存好後才出現 LINE 按鈕 ===== */
 function revealLine(){
-  const s2 = $('#step2'); if (s2) s2.hidden = false;
+  const s1 = $('#step1'), s2 = $('#step2'); if (!s2) return;
+  if (s1) s1.hidden = true; s2.hidden = false;
   const sk = $('#skipShot'); if (sk) sk.hidden = true;
-  const ss = $('#saveShot'); if (ss){ ss.textContent = '再存一次截圖'; ss.classList.add('ghost'); }
+  const ln = s2.querySelector('.line'); ln.classList.remove('pulse'); void ln.offsetWidth; ln.classList.add('pulse');
 }
 function loadH2C(){
   if (window.html2canvas) return Promise.resolve();
@@ -844,6 +871,7 @@ function loadH2C(){
 }
 async function saveShot(item){
   const btn = $('#saveShot'), txt = btn.textContent;
+  if (btn.disabled) return;
   btn.disabled = true; btn.textContent = '產生圖片中…';
   try{
     await loadH2C();
