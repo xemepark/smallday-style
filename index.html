@@ -178,6 +178,19 @@ img{display:block;max-width:100%}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(10px);background:rgba(40,33,30,.9);color:#fff;font-size:14px;padding:9px 16px;border-radius:999px;opacity:0;transition:.25s;z-index:80;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .ft{text-align:center;font-size:11.5px;color:var(--ink3);padding:24px 0 0}
+.done.ok{padding-top:calc(14px + env(safe-area-inset-top))}
+.done.ok h2{margin:0 0 4px;font-size:22px}
+.done.ok .shot{margin-top:8px;padding:10px 14px 12px;line-height:1.5}
+.done.ok .shot .sh-t{font-size:18px;margin-bottom:2px}
+.done.ok .shot .sh-b{margin-bottom:2px}
+.done.ok .sum{margin:10px 0 6px;padding:12px 14px}
+.done.ok .sum-t{margin-bottom:4px}
+.done.ok .sum dl{gap:2px 14px;margin-bottom:10px}
+.done.ok .note2{margin:4px 0 0}
+.done.ok #cap{padding:4px 0 10px}
+.done.ok .after{margin-top:4px;gap:2px}
+.done.ok #reNew{margin-top:10px!important;min-height:40px;padding:8px 22px}
+.done.ok{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -278,7 +291,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.9';
+const VERSION = '4.6.10';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
