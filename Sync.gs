@@ -15,7 +15,7 @@
  */
 
 const CFG = {
-  VERSION: '4.9.2',
+  VERSION: '4.9.3',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
@@ -198,9 +198,11 @@ function normCenter_(s) {
   return String(s || '').replace(/[\s　]/g, '').toLowerCase()
     .replace(/(產後護理之家|產後護理中心|產後護理機構|產後護理|月子中心|月子會所|護理之家)$/, '');
 }
+/** 「到府」或看起來是地址（路街巷弄號、縣市區…）→ 視為客人家 */
+const isHome_ = c => /到府|\d+\s*(號|巷|弄|樓)|[路街段]\s*\d|[路街](\s*$|[一二三四五六七八九十]+段)|[縣市][^,，]{1,4}[區鄉鎮市][^,，]*[路街村里]|[區鄉鎮][^,，]{1,6}[路街]/.test(String(c || ''));
 /** 地點鍵：同一間月子中心／同在台北棚 → 同地點，可共用造型；家中 → 每位客人各自一個地點 */
 function placeKey_(place, center, phone) {
-  if (/到府/.test(String(center || ''))) return 'H:' + phone;   // 到府＝到客人家，每位客人地址不同
+  if (isHome_(center)) return 'H:' + phone;   // 到府或填地址＝到客人家，每位客人地址不同
   if (place === '月子中心') return 'C:' + normCenter_(center);
   if (place === '台北棚') return 'S';
   return 'H:' + phone;

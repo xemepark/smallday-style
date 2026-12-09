@@ -304,7 +304,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.28';
+const VERSION = '4.6.29';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
@@ -611,7 +611,8 @@ function init(d){
 /* ===== 示範用後端：規則與 Sync.gs 完全相同，紀錄存在本機 ===== */
 const normCenter = x => String(x || '').replace(/[\s　]/g, '').toLowerCase()
   .replace(/(產後護理之家|產後護理中心|產後護理機構|產後護理|月子中心|月子會所|護理之家)$/, '');
-const placeKey = c => /到府/.test(c.center || '') ? 'H:' + c.phone : c.place === '月子中心' ? 'C:' + normCenter(c.center) : c.place === '台北棚' ? 'S' : 'H:' + c.phone;
+const isHome = c => /到府|\d+\s*(號|巷|弄|樓)|[路街段]\s*\d|[路街](\s*$|[一二三四五六七八九十]+段)|[縣市][^,，]{1,4}[區鄉鎮市][^,，]*[路街村里]|[區鄉鎮][^,，]{1,6}[路街]/.test(String(c || ''));
+const placeKey = c => isHome(c.center) ? 'H:' + c.phone : c.place === '月子中心' ? 'C:' + normCenter(c.center) : c.place === '台北棚' ? 'S' : 'H:' + c.phone;
 const custKey = c => c.phone + '_' + String(c.date).replace(/\D/g, '');
 const Demo = {
   all(){ return ls.get('demo_bk') || []; },
