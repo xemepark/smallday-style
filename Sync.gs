@@ -15,7 +15,7 @@
  */
 
 const CFG = {
-  VERSION: '4.9.0',
+  VERSION: '4.9.2',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
@@ -189,6 +189,8 @@ function doGet(e) {
 
 /* =============== 造型檔期（同日不同地點不可重複） =============== */
 
+/** 客人輸入的文字一律存成純文字（開頭加 '），避免被試算表當成公式執行 */
+const txt_ = v => v ? "'" + v : '';
 const normPhone_ = p => String(p || '').replace(/\D/g, '').replace(/^886/, '0');
 const custKey_ = (phone, date) => phone + '_' + String(date).replace(/\D/g, '');
 /** 月子中心名稱寬鬆比對：去空白、去常見後綴 */
@@ -198,6 +200,7 @@ function normCenter_(s) {
 }
 /** 地點鍵：同一間月子中心／同在台北棚 → 同地點，可共用造型；家中 → 每位客人各自一個地點 */
 function placeKey_(place, center, phone) {
+  if (/到府/.test(String(center || ''))) return 'H:' + phone;   // 到府＝到客人家，每位客人地址不同
   if (place === '月子中心') return 'C:' + normCenter_(center);
   if (place === '台北棚') return 'S';
   return 'H:' + phone;
@@ -297,8 +300,8 @@ function doPost(e) {
       if (stale.length) sheetsApi_('post', sid, '/values:batchUpdate', { valueInputOption: 'RAW', data: stale });
       const now = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss');
       sheetsApi_('post', sid, '/values/A1:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS', {
-        values: [[no, now, store, "'" + key, name, "'" + phone, "'" + date.replace(/-/g, '/'), place, center,
-          picks[0] ? label(picks[0]) : '', picks[1] ? label(picks[1]) : '', picks[2] ? label(picks[2]) : '', stale.length ? '未處理（修改）' : '未處理', ids.join(','),
+        values: [[no, now, store, "'" + key, txt_(name), "'" + phone, "'" + date.replace(/-/g, '/'), place, txt_(center),
+          txt_(picks[0] ? label(picks[0]) : ''), txt_(picks[1] ? label(picks[1]) : ''), txt_(picks[2] ? label(picks[2]) : ''), stale.length ? '未處理（修改）' : '未處理', ids.join(','),
           imageF_(ids[0]), imageF_(ids[1]), imageF_(ids[2])]]
       });
       CacheService.getScriptCache().remove(bkKey_(store, date));
