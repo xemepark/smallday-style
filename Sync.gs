@@ -15,7 +15,7 @@
  */
 
 const CFG = {
-  VERSION: '4.9.3',
+  VERSION: '4.10.0',
   SOURCE_ID: '1laiG54-4HgjVztTzR8SP-s9l_ZzHRWNxTDwH2Yl4lYE', // 新生兒造型資料庫（唯讀）
   SHEET_NAME: '造型列表',
   IMAGE_FOLDER: '造型列表_Images',
@@ -27,7 +27,7 @@ const CFG = {
   THUMBS_PER_CALL: 15,        // 每次最多回傳幾張縮圖
   RECORD_TITLE: '新生兒造型選擇紀錄（三店）',   // 三家店共用一份，用「門市」欄區分
   SITE: 'https://xemepark.github.io/smallday-style/',   // 縮圖網址（給紀錄表顯示造型圖）
-  PLACES: ['月子中心', '家中', '台北棚'],
+  PLACES: ['月子中心', '家中', '台北棚', '其他'],
   // 識別碼 = 電話_拍攝日期（同一客戶同一拍攝日視為同一筆；重送時舊筆標為「已被新單取代」）
   RECORD_HEAD: ['單號', '送出時間', '門市', '識別碼', '客戶姓名', '聯絡電話', '拍攝日期', '拍攝地點',
                 '月子中心名稱', '造型1', '造型2', '造型3', '處理狀態', '造型編號', '造型圖1', '造型圖2', '造型圖3', '確認人', '確認時間'],
@@ -195,7 +195,9 @@ const normPhone_ = p => String(p || '').replace(/\D/g, '').replace(/^886/, '0');
 const custKey_ = (phone, date) => phone + '_' + String(date).replace(/\D/g, '');
 /** 月子中心名稱寬鬆比對：去空白、去常見後綴 */
 function normCenter_(s) {
+  if (/禾馨/.test(String(s || ''))) return '禾馨';   // 有「禾馨」兩字一律視為同一間
   return String(s || '').replace(/[\s　]/g, '').toLowerCase()
+    .replace(/产/g, '產').replace(/后/g, '後').replace(/护/g, '護').replace(/会/g, '會')   // 簡體字也視為同一間
     .replace(/(產後護理之家|產後護理中心|產後護理機構|產後護理|月子中心|月子會所|護理之家)$/, '');
 }
 /** 「到府」或看起來是地址（路街巷弄號、縣市區…）→ 視為客人家 */
@@ -259,7 +261,8 @@ function doPost(e) {
     const phone = normPhone_(b.phone);
     const date = String(b.date || '').trim();
     const place = String(b.place || '').trim();
-    const center = place === '月子中心' ? String(b.center || '').trim().slice(0, 40) : '';
+    const center = place === '月子中心' || place === '其他' ? String(b.center || '').trim().slice(0, 40) : '';
+    const room = place === '月子中心' ? String(b.room || '').trim().slice(0, 10) : '';   // 房號（選填）
     const picks = Array.isArray(b.picks) ? b.picks : [];
     if (!/^SD\d{6}-\w{4}$/.test(no)) return json_({ ok: false, error: '單號格式錯誤' });
     if (CFG.STORES.indexOf(b.store) < 0) return json_({ ok: false, error: '門市不正確' });
@@ -276,6 +279,7 @@ function doPost(e) {
     if (date < earliest) return json_({ ok: false, error: '隔天的造型請在前一天下午 5:30 前指定，目前最早可選 ' + earliest.replace(/-/g, '/') });
     if (CFG.PLACES.indexOf(place) < 0) return json_({ ok: false, error: '請選擇拍攝地點' });
     if (place === '月子中心' && !center) return json_({ ok: false, error: '請填寫月子中心名稱' });
+    if (place === '其他' && !center) return json_({ ok: false, error: '請填寫拍攝地點' });
     if (picks.length < 1 || picks.length > CFG.MAX_PICK) return json_({ ok: false, error: '請選擇 1～' + CFG.MAX_PICK + ' 個造型' });
     const label = p => String(p.name || '').slice(0, 40) + '（' + String(p.id || '').replace(/[^\w-]/g, '').slice(0, 12) + '）';
 
@@ -284,7 +288,8 @@ function doPost(e) {
     try {
       const sid = recordId_(store);
       const key = custKey_(phone, date);
-      const rows = sheetsApi_('get', sid, '/values/A:Q').values || [];
+      const rows = sheetsApi_('get', sid, '/values/A:T').values || [];
+      if (rows[0] && rows[0][19] !== '房號') sheetsApi_('put', sid, '/values/T1?valueInputOption=RAW', { values: [['房號']] });
       if (rows.some(r => r[0] === no)) return json_({ ok: true, no: no, dup: true }); // 網路重送，不重複記
       // 檔期檢查：同日其他地點已選走的造型
       const ids = picks.map(p => String(p.id || '').replace(/[^\w-]/g, '').slice(0, 12));
@@ -304,7 +309,7 @@ function doPost(e) {
       sheetsApi_('post', sid, '/values/A1:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS', {
         values: [[no, now, store, "'" + key, txt_(name), "'" + phone, "'" + date.replace(/-/g, '/'), place, txt_(center),
           txt_(picks[0] ? label(picks[0]) : ''), txt_(picks[1] ? label(picks[1]) : ''), txt_(picks[2] ? label(picks[2]) : ''), stale.length ? '未處理（修改）' : '未處理', ids.join(','),
-          imageF_(ids[0]), imageF_(ids[1]), imageF_(ids[2])]]
+          imageF_(ids[0]), imageF_(ids[1]), imageF_(ids[2]), '', '', txt_(room)]]
       });
       CacheService.getScriptCache().remove(bkKey_(store, date));
     } finally {
@@ -335,7 +340,7 @@ function cancel_(b) {
     try {
       const sid = recordId_(store);
       const key = custKey_(phone, date);
-      const rows = sheetsApi_('get', sid, '/values/A:Q').values || [];
+      const rows = sheetsApi_('get', sid, '/values/A:T').values || [];
       const hit = [];
       rows.forEach((r, i) => {
         if (!i || r[2] !== store || String(r[3] || '').replace(/^'/, '') !== key) return;
@@ -349,7 +354,7 @@ function cancel_(b) {
         data: hit.map(i => ({ range: 'M' + (i + 1), values: [['取消（客人線上取消 ' + at + '）']] })) });
       CacheService.getScriptCache().remove(bkKey_(store, date));
       const r = rows[hit[hit.length - 1]];
-      return { ok: true, no: r[0], name: r[4] || '', phone: phone, date: date, center: r[8] || r[7] || '',
+      return { ok: true, no: r[0], name: r[4] || '', phone: phone, date: date, center: r[8] || r[7] || '', room: r[19] || '',
                ids: String(r[13] || '').split(',').filter(Boolean), at: at };
     } finally {
       lock.releaseLock();
@@ -372,7 +377,7 @@ function lookup_(b) {
     const earliest = Utilities.formatDate(new Date(now + add * 86400000), 'Asia/Taipei', 'yyyy-MM-dd');
     if (date < earliest) return { ok: false, late: true, error: '這個拍攝日已超過線上修改時間（前一天下午 5:30），請直接聯繫小日子客服' };
     const key = custKey_(phone, date);
-    const rows = sheetsApi_('get', recordId_(b.store), '/values/A:Q').values || [];
+    const rows = sheetsApi_('get', recordId_(b.store), '/values/A:T').values || [];
     let r = null;
     rows.forEach((x, i) => {
       if (!i || x[2] !== b.store || String(x[3] || '').replace(/^'/, '') !== key) return;
@@ -381,7 +386,7 @@ function lookup_(b) {
       r = x;
     });
     if (!r) return { ok: false, notFound: true, error: '找不到這支電話在這個拍攝日的造型指定，請確認門市、電話與日期是否和當初送出時相同' };
-    return { ok: true, no: r[0], name: r[4] || '', phone: phone, date: date, place: r[7] || '', center: r[8] || '',
+    return { ok: true, no: r[0], name: r[4] || '', phone: phone, date: date, place: r[7] || '', center: r[8] || '', room: r[19] || '',
              ids: String(r[13] || '').split(',').filter(Boolean) };
   } catch (err) {
     return { ok: false, error: String(err && err.message || err) };
@@ -393,7 +398,7 @@ function lookup_(b) {
 function adminRows_(b) {
   try {
     const who = verifyStaff_(b.accessToken);
-    const rows = sheetsApi_('get', recordId_(), '/values/A:S').values || [];
+    const rows = sheetsApi_('get', recordId_(), '/values/A:T').values || [];
     const d = String(b.date || '').replace(/\D/g, '');
     const out = d ? rows.filter((r, i) => !i || String(r[6] || '').replace(/\D/g, '') === d) : rows;
     return { ok: true, rows: out, me: who.name };

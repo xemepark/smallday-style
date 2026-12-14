@@ -195,6 +195,8 @@ img{display:block;max-width:100%}
 .done.ok .sum dd:nth-of-type(odd){padding-right:6px}
 .done.ok .sum dd{line-height:1.5}
 .done.ok .sum dd:nth-of-type(odd){white-space:nowrap}
+.done.ok .sum dd:nth-of-type(2){white-space:nowrap}
+.done.ok .sum dl{grid-template-columns:auto auto auto 1fr}
 .done .picked .uid{position:absolute;left:5px;bottom:5px;right:auto;max-width:calc(100% - 10px);box-sizing:border-box;display:inline-block;font-size:min(16px,4.1vw);font-weight:700;font-family:Menlo,Consolas,"Roboto Mono","Courier New",monospace;letter-spacing:0;line-height:normal;padding:2px 6px 3px;border-radius:6px;background:rgba(0,0,0,.8);color:#fff;white-space:nowrap}
 .done.ok #cap{padding-top:0}
 .done.ok .shot{margin-top:0;padding-top:6px}
@@ -204,6 +206,15 @@ img{display:block;max-width:100%}
 #shotOv .dl-box ol{margin:0 0 10px;padding-left:22px;line-height:1.8;font-size:15px}
 #shotOv #dlTxt{width:100%;box-sizing:border-box;height:200px;font-size:14px;line-height:1.5;padding:10px;border:1px solid #ddd;border-radius:10px;resize:none;font-family:inherit}
 #shotOv .dl-box .ov-row{justify-content:center;margin-top:12px}
+#fCenter{align-items:start}
+#fCenter>label{padding-top:4px}
+.plc{display:flex;flex-direction:column;gap:8px;min-width:0}
+.plc .pr{display:flex;gap:22px;font-size:15px;color:var(--ink)}
+.plc .pr label{display:flex;align-items:center;gap:6px;margin:0;cursor:pointer}
+.fld .plc .pr input{width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--accent);-webkit-appearance:radio;appearance:auto}
+.plc .pin{display:grid;grid-template-columns:minmax(0,1fr) 6.6em;gap:8px}
+.plc.other .pin{grid-template-columns:minmax(0,1fr)}
+.plc.other #iRoom{display:none}
 </style>
 </head>
 <body>
@@ -227,7 +238,10 @@ img{display:block;max-width:100%}
       <div class="fld row" data-f="date"><label for="iDate">拍攝日期 <em>*</em></label>
         <input id="iDate" name="date" type="date"></div>
       <div class="fld row" data-f="center" id="fCenter"><label for="iCenter">月中/地點 <em>*</em></label>
-        <input id="iCenter" name="center" maxlength="40" enterkeyhint="done" placeholder="例如：○○產後護理之家"></div>
+        <div class="plc" id="plc">
+          <div class="pr"><label><input type="radio" name="plc" value="月子中心" checked> 月中</label><label><input type="radio" name="plc" value="其他"> 其他</label></div>
+          <div class="pin"><input id="iCenter" name="center" maxlength="40" enterkeyhint="next" placeholder="例如：○○產後護理之家"><input id="iRoom" name="room" maxlength="10" enterkeyhint="done" placeholder="居住房號" aria-label="居住房號（選填）"></div>
+        </div></div>
       <div class="err" id="eStart"></div>
       <button class="btn block">確認，開始挑選造型</button>
     </form>
@@ -304,7 +318,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.6.29';
+const VERSION = '4.7.0';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
@@ -574,7 +588,14 @@ const fmtDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); if (
 const normPhone = p => String(p || '').replace(/\D/g, '').replace(/^886/, '0');
 const phoneOk = p => /^09\d{8}$/.test(p) || /^0[2-8]\d{7,8}$/.test(p);
 const fmtPhone = p => /^09\d{8}$/.test(p) ? p.replace(/(\d{4})(\d{3})(\d{3})/, '$1-$2-$3') : p;
-const placeText = c => c.center;
+const placeText = c => (c.center || '') + (c.room ? '（居住房號：' + c.room + '）' : '');
+const plcVal = () => { const r = fStart.querySelector('input[name=plc]:checked'); return r ? r.value : PLACE; };
+function setPlc(v){
+  v = v === '其他' ? '其他' : PLACE;
+  fStart.querySelectorAll('input[name=plc]').forEach(r => r.checked = r.value === v);
+  $('#plc').classList.toggle('other', v === '其他');
+  fStart.center.placeholder = v === '其他' ? '請填寫拍攝地點（例如：到府地址、攝影棚）' : '例如：○○產後護理之家';
+}
 let tt;
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2000); }
 function show(v){ $('#toast').classList.remove('show'); ['vStart','vPick','vDone','vCancel'].forEach(id => $('#'+id).hidden = id !== v); window.scrollTo(0, 0); }
@@ -640,7 +661,8 @@ $('#demoClear').addEventListener('click', () => { Demo.save([]); toast('已清�
 /* ===== 造型檔期：同日其他地點已選走的造型，不顯示 ===== */
 function readCust(){
   const c = { name: fStart.name.value.trim(), phone: normPhone(fStart.phone.value), date: fStart.date.value,
-              place: PLACE, center: fStart.center.value.trim() };
+              place: plcVal(), center: fStart.center.value.trim() };
+  c.room = c.place === PLACE ? fStart.room.value.trim() : '';
   return c;
 }
 const availKey = c => [c.date, c.place, c.center, c.phone].join('|');
@@ -666,13 +688,14 @@ function withTimeout(p, ms){ return Promise.race([p, new Promise((_, rej) => set
 /* ===== 步驟一：拍攝資料 ===== */
 const fStart = $('#fStart');
 function markBad(f, bad){ const el = fStart.querySelector(`[data-f="${f}"]`); if (el) el.classList.toggle('bad', bad); }
+fStart.addEventListener('change', e => { if (e.target.name === 'plc'){ setPlc(e.target.value); markBad('center', false); prefetch(); } });
 fStart.addEventListener('input', e => { if (e.target.name) markBad(e.target.name, false); $('#eStart').textContent = ''; prefetch(); });
 /* 帶入上次填的資料 */
 /* 不自動帶入（同一支手機可能換人用）；有上次資料時提供「帶入」 */
 /* 網址加 ?reset 或 #reset：清除這台裝置上的上次資料、待送佇列與示範紀錄 */
 function hardReset(){
   ['cust','queue','demo_bk','lastDone'].forEach(k => ls.set(k, null)); S.restored = null;
-  S.cust = {}; S.list = []; fStart.reset(); S.availK = null;
+  S.cust = {}; S.list = []; fStart.reset(); setPlc(PLACE); S.availK = null;
   if (!SUBMIT_URL) Demo.save([]);
   showPrev(); show('vStart'); toast('已重設，可以開始新的客戶');
   try{ history.replaceState(null, '', location.pathname + location.search.replace(/[?&]reset\b[^&]*/, '')); }catch(e){}
@@ -689,7 +712,7 @@ if (wantReset()) setTimeout(hardReset, 0);
 $('#usePrev').addEventListener('click', () => {
   const c = S.cust;
   fStart.name.value = c.name || ''; fStart.phone.value = fmtPhone(c.phone || '');
-  fStart.date.value = c.date || ''; fStart.center.value = c.center || '';
+  fStart.date.value = c.date || ''; fStart.center.value = c.center || ''; setPlc(c.place); fStart.room.value = c.room || '';
   $('#prev').hidden = true; prefetch();
 });
 $('#dropPrev').addEventListener('click', () => { $('#prev').hidden = true; });
@@ -702,7 +725,7 @@ fStart.addEventListener('submit', async e => {
   if (!c.phone) miss.push(['phone','聯絡電話']);
   else if (!phoneOk(c.phone)) miss.push(['phone','正確的聯絡電話（手機 09 開頭 10 碼，或市話含區碼）']);
   if (!c.date) miss.push(['date','拍攝日期']);
-  if (!c.center) miss.push(['center','月子中心']);
+  if (!c.center) miss.push(['center', c.place === PLACE ? '月子中心名稱' : '拍攝地點']);
   ['name','phone','date','center'].forEach(f => markBad(f, miss.some(m => m[0] === f)));
   if (miss.length){
     $('#eStart').textContent = '請填寫：' + miss.map(m => m[1]).join('、');
@@ -849,7 +872,7 @@ function confirmSend(){
 $('#sendBtn').addEventListener('click', async () => {
   if (!S.list.length) return;
   const item = { action:'submit', v:VERSION, no:newNo(), store:STORE,
-    name:S.cust.name, phone:S.cust.phone, date:S.cust.date, place:S.cust.place, center:S.cust.center,
+    name:S.cust.name, phone:S.cust.phone, date:S.cust.date, place:S.cust.place, center:S.cust.center, room:S.cust.room || '',
     startedAt:S.cust.startedAt || Date.now(),
     picks:S.list.map(id => ({ id, name:S.byId[id].name })) };
   const q = ls.get('queue') || []; q.push(item); ls.set('queue', q);
@@ -932,7 +955,7 @@ async function saveShot(item){
     const pad = n => String(n).padStart(2, '0'), d = new Date();
     const stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
     const clean = v => String(v || '').replace(/[\\/:*?"<>|\s]+/g, '');
-    const name = ['指定造型', String(item.date).replace(/\D/g, ''), clean(placeText(item)), clean(item.name), stamp].join('-') + '.png';
+    const name = ['指定造型', String(item.date).replace(/\D/g, ''), clean(item.center || ''), clean(item.name), stamp].join('-') + '.png';
     const file = new File([blob], name, { type: 'image/png' });
     let shared = false;
     if (!IS_MOBILE){
@@ -994,9 +1017,9 @@ $('#cxEdit').addEventListener('click', async () => {
   const b = $('#cxEdit'); b.disabled = true; b.textContent = '查詢中…';
   const res = await cxPost({ action:'lookup', store:STORE, phone:v.phone, date:v.date });
   if (!res.ok){ b.disabled = false; b.textContent = '修改造型'; $('#eCancel').textContent = res.error || '查詢失敗，請聯繫小日子客服'; return; }
-  const c = { name:res.name, phone:res.phone, date:res.date, place:PLACE, center:res.center, startedAt:Date.now() };
+  const c = { name:res.name, phone:res.phone, date:res.date, place:res.place === '其他' ? '其他' : PLACE, center:res.center, room:res.room || '', startedAt:Date.now() };
   S.cust = c; ls.set('cust', c);
-  fStart.name.value = c.name; fStart.phone.value = fmtPhone(c.phone); fStart.date.value = c.date; fStart.center.value = c.center;
+  fStart.name.value = c.name; fStart.phone.value = fmtPhone(c.phone); fStart.date.value = c.date; fStart.center.value = c.center; setPlc(c.place); fStart.room.value = c.room;
   b.textContent = '確認造型檔期中…';
   S.availK = availKey(c); S.availP = fetchTaken(c);
   try{ S.taken = new Set(await withTimeout(S.availP, 8000)); S.unverified = false; }
@@ -1032,7 +1055,7 @@ function renderCancelled(r){
         <dt>客戶姓名</dt><dd>${esc(r.name)}</dd>
         <dt>聯絡電話</dt><dd>${esc(fmtPhone(r.phone))}</dd>
         <dt>拍攝日期</dt><dd>${esc(fmtDate(r.date))}</dd>
-        <dt>月中/地點</dt><dd>${esc(r.center)}</dd>
+        <dt>月中/地點</dt><dd>${esc(placeText(r))}</dd>
       </dl>
       <div class="picked">${(r.ids || []).map(id => { const s = S.byId[id];
         return `<div class="p" style="opacity:.55">${s ? `<img src="${esc(thumb(s))}" alt="" style="background:${tint(s)}">` : ''}<span class="uid">${esc(id)}</span></div>`; }).join('')}</div>
