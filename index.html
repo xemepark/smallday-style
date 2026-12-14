@@ -49,7 +49,7 @@ img{display:block;max-width:100%}
 .fld{margin-bottom:16px}
 .fld>label,.fld>.lbl{display:block;font-size:14px;color:var(--ink2);margin-bottom:6px}
 .fld em{color:var(--accent);font-style:normal}
-.fld.row{display:grid;grid-template-columns:5.4em minmax(0,1fr);column-gap:10px;align-items:center}
+.fld.row{display:grid;grid-template-columns:3.6em minmax(0,1fr);column-gap:10px;align-items:center}
 .fld.row>label{margin:0;white-space:nowrap}
 .fld.row>.hint{grid-column:2}
 .fld.row input[type=date]{text-align:left;min-width:0}
@@ -228,24 +228,24 @@ img{display:block;max-width:100%}
   <div class="start">
     <form class="panel" id="fStart" novalidate>
       <div class="steps"><span class="on">① 拍攝資料</span><span>② 挑選造型</span><span>③ 送出</span></div>
-      <div class="warn">請務必填寫<b>正確的拍攝日期</b>與<b>聯絡電話</b>，<br>以免造型無法為您準備或無法聯繫您</div>
+      <div class="warn">請填寫正確的<b>日期</b>與<b>電話</b>，<br>以免無法準備造型或聯繫您</div>
       <div class="prev" id="prev" hidden><span id="prevTxt"></span><button type="button" id="usePrev">帶入</button><button type="button" id="dropPrev" aria-label="不使用">✕</button></div>
-      <div class="fld row" data-f="name"><label for="iName">客戶姓名 <em>*</em></label>
-        <input id="iName" name="name" autocomplete="name" enterkeyhint="next" maxlength="30" placeholder="請輸入媽媽姓名"></div>
-      <div class="fld row" data-f="phone"><label for="iPhone">聯絡電話 <em>*</em></label>
+      <div class="fld row" data-f="name"><label for="iName">姓名 <em>*</em></label>
+        <input id="iName" name="name" autocomplete="name" enterkeyhint="next" maxlength="30" placeholder="媽媽姓名"></div>
+      <div class="fld row" data-f="phone"><label for="iPhone">電話 <em>*</em></label>
         <input id="iPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" maxlength="14" placeholder="0912-345-678">
-        <div class="hint">如造型有問題，我們會以此電話與您聯繫</div></div>
-      <div class="fld row" data-f="date"><label for="iDate">拍攝日期 <em>*</em></label>
+        <div class="hint">造型有問題時會以此電話聯繫您</div></div>
+      <div class="fld row" data-f="date"><label for="iDate">日期 <em>*</em></label>
         <input id="iDate" name="date" type="date"></div>
-      <div class="fld row" data-f="center" id="fCenter"><label for="iCenter">月中/地點 <em>*</em></label>
+      <div class="fld row" data-f="center" id="fCenter"><label for="iCenter">地點 <em>*</em></label>
         <div class="plc" id="plc">
           <div class="pr"><label><input type="radio" name="plc" value="月子中心" checked> 月中</label><label><input type="radio" name="plc" value="其他"> 其他</label></div>
           <div class="pin"><input id="iCenter" name="center" maxlength="40" enterkeyhint="next" placeholder="例如：○○產後護理之家"><input id="iRoom" name="room" maxlength="10" enterkeyhint="done" placeholder="居住房號" aria-label="居住房號（選填）"></div>
         </div></div>
       <div class="err" id="eStart"></div>
-      <button class="btn block">確認，開始挑選造型</button>
+      <button class="btn block">下一步：挑選造型</button>
     </form>
-    <button type="button" class="cxl" id="toCancel">已經送出、想修改或取消造型？</button>
+    <button type="button" class="cxl" id="toCancel">修改或取消已送出的造型</button>
     <div class="ft">小日子寫真館 Smallday Photography · v4.6.0</div>
   </div>
 </section>
@@ -257,7 +257,7 @@ img{display:block;max-width:100%}
     <button class="link" id="editInfo">修改資料</button>
   </div></div>
   <div class="notice" id="notice" hidden></div>
-  <div class="pickhd"><h2>挑選喜歡的造型（最多 3 個）</h2><p>點一下選取，再點一次取消<br>縮圖左下角為造型編號</p></div>
+  <div class="pickhd"><h2>選擇造型（最多 3 個）</h2><p>點選加入，再點取消<br>左下角為造型編號</p></div>
   <main class="wrap">
     <div class="count" id="count"></div>
     <div class="grid" id="grid"></div>
@@ -277,9 +277,9 @@ img{display:block;max-width:100%}
   <div class="start">
     <form class="panel" id="fCancel" novalidate>
       <div class="warn">請輸入當初送出時的<b>聯絡電話</b>與<b>拍攝日期</b>，<br>可以重新挑選造型，或取消這次的指定</div>
-      <div class="fld row" data-c="phone"><label for="cPhone">聯絡電話 <em>*</em></label>
+      <div class="fld row" data-c="phone"><label for="cPhone">電話 <em>*</em></label>
         <input id="cPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="14" placeholder="0912-345-678"></div>
-      <div class="fld row" data-c="date"><label for="cDate">拍攝日期 <em>*</em></label>
+      <div class="fld row" data-c="date"><label for="cDate">日期 <em>*</em></label>
         <input id="cDate" name="date" type="date"></div>
       <div class="err" id="eCancel"></div>
       <button type="button" class="btn block" id="cxEdit">修改造型</button>
@@ -298,8 +298,8 @@ img{display:block;max-width:100%}
     <div class="cfm-t" id="cfmT">請確認拍攝日期</div>
     <div class="cfm-d" id="cfmD"></div>
     <div class="cfm-w" id="cfmW" hidden></div>
-    <div class="cfm-s">日期會影響可選的造型，請再確認一次是否正確</div>
-    <button type="button" class="btn block" id="cfmOk">日期正確，開始挑選造型</button>
+    <div class="cfm-s">日期會影響可選造型，請再確認</div>
+    <button type="button" class="btn block" id="cfmOk">正確，開始挑選</button>
     <button type="button" class="btn ghost block" id="cfmNo">修改日期</button>
   </div>
 </div>
@@ -318,7 +318,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.7.2';
+const VERSION = '4.7.3';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
@@ -341,7 +341,7 @@ function lineText(item){
     '造型庫：http://' + ({ '台北店': 'a192.yosee.tw', '楊梅店': 'a305.yosee.tw', '台中店': 'a139.yosee.tw' }[STORE] || location.host),
     '造型：',
     ...item.picks.map(p => p.id),
-    '👉 傳送後，請接著傳送剛剛儲存的截圖'].join('\n');
+    '👉 送出後請再傳截圖'].join('\n');
 }
 function lineUrl(item){
   if (!item) return LINE_URL;
@@ -595,7 +595,7 @@ function setPlc(v){
   v = v === '其他' ? '其他' : PLACE;
   fStart.querySelectorAll('input[name=plc]').forEach(r => r.checked = r.value === v);
   $('#plc').classList.toggle('other', v === '其他');
-  fStart.center.placeholder = v === '其他' ? '請填寫拍攝地點（例如：到府地址、攝影棚）' : '例如：○○產後護理之家';
+  fStart.center.placeholder = v === '其他' ? '到府地址或攝影棚' : '例如：○○產後護理之家';
 }
 let tt;
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2000); }
@@ -722,10 +722,10 @@ fStart.addEventListener('submit', async e => {
   e.preventDefault();
   const c = readCust();
   const miss = [];
-  if (!c.name) miss.push(['name','客戶姓名']);
-  if (!c.phone) miss.push(['phone','聯絡電話']);
-  else if (!phoneOk(c.phone)) miss.push(['phone','正確的聯絡電話（手機 09 開頭 10 碼，或市話含區碼）']);
-  if (!c.date) miss.push(['date','拍攝日期']);
+  if (!c.name) miss.push(['name','姓名']);
+  if (!c.phone) miss.push(['phone','電話']);
+  else if (!phoneOk(c.phone)) miss.push(['phone','正確的電話（手機 09 開頭 10 碼，或市話含區碼）']);
+  if (!c.date) miss.push(['date','日期']);
   if (!c.center) miss.push(['center', c.place === PLACE ? '月子中心名稱' : '拍攝地點']);
   ['name','phone','date','center'].forEach(f => markBad(f, miss.some(m => m[0] === f)));
   if (miss.length){
@@ -736,7 +736,7 @@ fStart.addEventListener('submit', async e => {
   const minD = minShootDate();
   if (c.date < minD){
     markBad('date', true);
-    $('#eStart').textContent = '隔天的造型請在前一天下午 5:30 前指定，目前最早可選 ' + fmtDate(minD);
+    $('#eStart').textContent = '隔天造型需於前一天 17:30 前指定，最早可選 ' + fmtDate(minD);
     fStart.date.min = minD; fStart.date.focus(); return;
   }
   if (!(await confirmDate(c.date))){ fStart.date.focus(); return; }
@@ -895,7 +895,7 @@ function renderDone(item, st, err){
     ${st === 'ok' ? '' : `<div class="ic">${head[0]}</div>`}
     ${st === 'ok' ? '' : `<h2>${head[1]}</h2>`}
     ${head[2] ? `<div class="msg">${head[2]}</div>` : ''}
-    ${st === 'ok' ? '<div class="shot"><div class="sh-t">重要提醒</div><div class="sh-b">此頁面不會自動傳送至小日子客服！</div><div class="sh-r">請截取此完整畫面，並透過 LINE 傳送給小日子客服，客服收到後才算完成造型指定喔！</div></div>' : ''}
+    ${st === 'ok' ? '<div class="shot"><div class="sh-t">重要提醒</div><div class="sh-b">尚未傳給客服！</div><div class="sh-r">請截圖並用 LINE 傳給小日子客服，客服收到才算完成</div></div>' : ''}
     <div class="sum">
       <dl>
         <dt>姓名</dt><dd>${esc(item.name)}</dd>
@@ -907,14 +907,13 @@ function renderDone(item, st, err){
       <div class="picked">${item.picks.map((p, i) => { const s = S.byId[p.id];
         return `<div class="p">${s ? `<img src="${esc(thumb(s))}" alt="" style="background:${tint(s)}">` : ''}<span class="uid">${esc(p.id)}</span></div>`; }).join('')}</div>
     </div>
-    ${st === 'ok' ? '<div class="note2">實際道具與佈置可能依狀況略有不同，請見諒，謝謝！</div>' : ''}
+    ${st === 'ok' ? '<div class="note2">實際道具與佈置可能依狀況略有不同，敬請見諒。</div>' : ''}
     ${st === 'ok' ? '' : `<div class="no">單號 ${esc(item.no)}</div>`}</div>
     ${st === 'ok' ? `<div class="after">
-      <a href="#" class="skip" id="skipShot">我已自行截圖，直接開啟 LINE 客服</a>
-      <span>收到客服確認後，才算完成造型指定。</span></div>
+      <a href="#" class="skip" id="skipShot">已截圖，直接開 LINE</a></div>
       <div class="dock" id="dock">
         <div id="step1"><div class="step">步驟 1／2</div><button class="btn block" id="saveShot">儲存此畫面截圖</button></div>
-        <div id="step2" hidden><div class="step">步驟 2／2 ・ 截圖已存好</div><a class="line" href="${lineUrl(item)}" target="_blank" rel="noopener">開啟 LINE 客服，傳送造型與截圖 ›</a><a href="#" class="skip" id="again">再存一次截圖</a></div>
+        <div id="step2" hidden><div class="step">步驟 2／2</div><a class="line" href="${lineUrl(item)}" target="_blank" rel="noopener">開啟 LINE 傳截圖給客服 ›</a><a href="#" class="skip" id="again">再存一次截圖</a></div>
       </div>` : ''}
     ${st === 'ok' && SUBMIT_URL ? '<button class="btn ghost block" id="reNew" style="margin-top:18px">重新指定造型</button>' : ''}
     ${st === 'ok' && !SUBMIT_URL ? '<button class="btn ghost block" id="nextCust" style="margin-top:18px">模擬下一位客戶</button>' : ''}`;
@@ -1028,7 +1027,7 @@ $('#cxEdit').addEventListener('click', async () => {
   catch(err){ S.availK = null; S.taken = new Set(); S.unverified = true; }
   b.disabled = false; b.textContent = '修改造型';
   S.list = (res.ids || []).filter(id => !S.taken.has(id)).slice(0, S.maxPick);
-  $('#notice').textContent = '已帶入您原本選的造型，可以增減後按「確認」，送出後以新的選擇為準，記得再截圖回傳小日子客服。';
+  $('#notice').textContent = '已帶入原本的造型，調整後送出，記得再截圖傳給客服。';
   $('#notice').hidden = false;
   goPick();
 });
@@ -1050,8 +1049,8 @@ function renderCancelled(r){
   $('#done').innerHTML = `
     <div class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></div>
     <h2>已取消指定</h2>
-    <div class="msg">您在 ${esc(fmtDate(r.date))} 指定的造型已取消，<br>原本選的造型已釋出給其他客人。</div>
-    <div class="shot">請截取此畫面，回傳給小日子客服，<br>才算完成取消喔！</div>
+    <div class="msg">${esc(fmtDate(r.date))} 的造型已取消。</div>
+    <div class="shot">請截圖傳給小日子客服，<br>才算完成取消</div>
     <div class="sum">
       <dl>
         <dt>姓名</dt><dd>${esc(r.name)}</dd>
@@ -1100,7 +1099,7 @@ function backToPick(item, res){
   S.list = item.picks.map(p => p.id).filter(id => !S.taken.has(id) && S.byId[id]);
   const n = item.picks.length - S.list.length;
   show('vPick'); renderGrid(); renderTray();
-  $('#notice').textContent = `抱歉，您選的造型中有 ${n} 個剛被其他客人選走，已幫您移除，可再補選後重新送出。`;
+  $('#notice').textContent = `有 ${n} 個造型剛被選走，已移除，請補選後再送出。`;
   $('#notice').hidden = false;
 }
 window.addEventListener('online', flush);
