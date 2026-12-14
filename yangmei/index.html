@@ -318,7 +318,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.7.1';
+const VERSION = '4.7.2';
 const STORE = '楊梅店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-yangmei.json';   // 同步器產生，與網頁同站
@@ -335,8 +335,9 @@ function lineText(item){
   return ['【小日子新生兒造型】',
     '姓名：' + item.name,
     '電話：' + fmtPhone(item.phone),
-    '拍攝日期：' + fmtDate(item.date),
-    '月中/地點：' + placeText(item),
+    '日期：' + fmtDate(item.date),
+    '地點：' + (item.center || ''),
+    ...(item.room ? ['房號：' + item.room] : []),
     '造型庫：http://' + ({ '台北店': 'a192.yosee.tw', '楊梅店': 'a305.yosee.tw', '台中店': 'a139.yosee.tw' }[STORE] || location.host),
     '造型：',
     ...item.picks.map(p => p.id),
@@ -897,10 +898,11 @@ function renderDone(item, st, err){
     ${st === 'ok' ? '<div class="shot"><div class="sh-t">重要提醒</div><div class="sh-b">此頁面不會自動傳送至小日子客服！</div><div class="sh-r">請截取此完整畫面，並透過 LINE 傳送給小日子客服，客服收到後才算完成造型指定喔！</div></div>' : ''}
     <div class="sum">
       <dl>
-        <dt>客戶姓名</dt><dd>${esc(item.name)}</dd>
-        <dt>聯絡電話</dt><dd>${esc(fmtPhone(item.phone))}</dd>
-        <dt>拍攝日期</dt><dd>${esc(fmtDate(item.date))}</dd>
-        <dt>月中/地點</dt><dd>${esc(placeText(item))}</dd>
+        <dt>姓名</dt><dd>${esc(item.name)}</dd>
+        <dt>電話</dt><dd>${esc(fmtPhone(item.phone))}</dd>
+        <dt>日期</dt><dd>${esc(fmtDate(item.date))}</dd>
+        <dt>地點</dt><dd>${esc(item.center || '')}</dd>${item.room ? `
+        <dt>房號</dt><dd>${esc(item.room)}</dd>` : ''}
       </dl>
       <div class="picked">${item.picks.map((p, i) => { const s = S.byId[p.id];
         return `<div class="p">${s ? `<img src="${esc(thumb(s))}" alt="" style="background:${tint(s)}">` : ''}<span class="uid">${esc(p.id)}</span></div>`; }).join('')}</div>
@@ -1052,10 +1054,11 @@ function renderCancelled(r){
     <div class="shot">請截取此畫面，回傳給小日子客服，<br>才算完成取消喔！</div>
     <div class="sum">
       <dl>
-        <dt>客戶姓名</dt><dd>${esc(r.name)}</dd>
-        <dt>聯絡電話</dt><dd>${esc(fmtPhone(r.phone))}</dd>
-        <dt>拍攝日期</dt><dd>${esc(fmtDate(r.date))}</dd>
-        <dt>月中/地點</dt><dd>${esc(placeText(r))}</dd>
+        <dt>姓名</dt><dd>${esc(r.name)}</dd>
+        <dt>電話</dt><dd>${esc(fmtPhone(r.phone))}</dd>
+        <dt>日期</dt><dd>${esc(fmtDate(r.date))}</dd>
+        <dt>地點</dt><dd>${esc(r.center || '')}</dd>${r.room ? `
+        <dt>房號</dt><dd>${esc(r.room)}</dd>` : ''}
       </dl>
       <div class="picked">${(r.ids || []).map(id => { const s = S.byId[id];
         return `<div class="p" style="opacity:.55">${s ? `<img src="${esc(thumb(s))}" alt="" style="background:${tint(s)}">` : ''}<span class="uid">${esc(id)}</span></div>`; }).join('')}</div>
