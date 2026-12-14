@@ -318,7 +318,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.7.0';
+const VERSION = '4.7.1';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
@@ -588,7 +588,7 @@ const fmtDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); if (
 const normPhone = p => String(p || '').replace(/\D/g, '').replace(/^886/, '0');
 const phoneOk = p => /^09\d{8}$/.test(p) || /^0[2-8]\d{7,8}$/.test(p);
 const fmtPhone = p => /^09\d{8}$/.test(p) ? p.replace(/(\d{4})(\d{3})(\d{3})/, '$1-$2-$3') : p;
-const placeText = c => (c.center || '') + (c.room ? '（居住房號：' + c.room + '）' : '');
+const placeText = c => (c.center || '') + (c.room ? '（房號' + c.room + '）' : '');
 const plcVal = () => { const r = fStart.querySelector('input[name=plc]:checked'); return r ? r.value : PLACE; };
 function setPlc(v){
   v = v === '其他' ? '其他' : PLACE;
