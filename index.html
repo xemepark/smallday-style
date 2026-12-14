@@ -212,9 +212,10 @@ img{display:block;max-width:100%}
 .plc .pr{display:flex;gap:22px;font-size:15px;color:var(--ink)}
 .plc .pr label{display:flex;align-items:center;gap:6px;margin:0;cursor:pointer}
 .fld .plc .pr input{width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--accent);-webkit-appearance:radio;appearance:auto}
-.plc .pin{display:grid;grid-template-columns:minmax(0,1fr) 5em;gap:8px}
+.plc .pin{display:grid;grid-template-columns:minmax(0,1fr) 3.9em;gap:8px}
 .plc.other .pin{grid-template-columns:minmax(0,1fr)}
 .plc.other #iRoom{display:none}
+.fld .plc #iRoom{padding-left:6px;padding-right:6px;text-align:center}
 </style>
 </head>
 <body>
@@ -318,7 +319,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.7.4';
+const VERSION = '4.7.5';
 const STORE = '台北店';                // 本頁只顯示此門市
 const BASE = '';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taipei.json';   // 同步器產生，與網頁同站
