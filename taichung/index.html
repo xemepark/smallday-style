@@ -212,7 +212,7 @@ img{display:block;max-width:100%}
 .plc .pr{display:flex;gap:22px;font-size:15px;color:var(--ink)}
 .plc .pr label{display:flex;align-items:center;gap:6px;margin:0;cursor:pointer}
 .fld .plc .pr input{width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--accent);-webkit-appearance:radio;appearance:auto}
-.plc .pin{display:grid;grid-template-columns:minmax(0,1fr) 6.6em;gap:8px}
+.plc .pin{display:grid;grid-template-columns:minmax(0,1fr) 5em;gap:8px}
 .plc.other .pin{grid-template-columns:minmax(0,1fr)}
 .plc.other #iRoom{display:none}
 </style>
@@ -240,7 +240,7 @@ img{display:block;max-width:100%}
       <div class="fld row" data-f="center" id="fCenter"><label for="iCenter">地點 <em>*</em></label>
         <div class="plc" id="plc">
           <div class="pr"><label><input type="radio" name="plc" value="月子中心" checked> 月中</label><label><input type="radio" name="plc" value="其他"> 其他</label></div>
-          <div class="pin"><input id="iCenter" name="center" maxlength="40" enterkeyhint="next" placeholder="例如：○○產後護理之家"><input id="iRoom" name="room" maxlength="10" enterkeyhint="done" placeholder="居住房號" aria-label="居住房號（選填）"></div>
+          <div class="pin"><input id="iCenter" name="center" maxlength="40" enterkeyhint="next" placeholder="月子中心名稱"><input id="iRoom" name="room" maxlength="10" enterkeyhint="done" placeholder="房號" aria-label="房號（選填）"></div>
         </div></div>
       <div class="err" id="eStart"></div>
       <button class="btn block">下一步：挑選造型</button>
@@ -318,7 +318,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.7.3';
+const VERSION = '4.7.4';
 const STORE = '台中店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-taichung.json';   // 同步器產生，與網頁同站
@@ -595,7 +595,7 @@ function setPlc(v){
   v = v === '其他' ? '其他' : PLACE;
   fStart.querySelectorAll('input[name=plc]').forEach(r => r.checked = r.value === v);
   $('#plc').classList.toggle('other', v === '其他');
-  fStart.center.placeholder = v === '其他' ? '到府地址或攝影棚' : '例如：○○產後護理之家';
+  fStart.center.placeholder = v === '其他' ? '到府地址或攝影棚' : '月子中心名稱';
 }
 let tt;
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2000); }
