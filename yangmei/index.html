@@ -319,7 +319,7 @@ img{display:block;max-width:100%}
 <script>
 {
 /* ===== 設定 ===== */
-const VERSION = '4.7.5';
+const VERSION = '4.7.6';
 const STORE = '楊梅店';                // 本頁只顯示此門市
 const BASE = '../';                       // 子資料夾的門市頁為 '../'
 const DATA_URL = BASE + 'data/styles-yangmei.json';   // 同步器產生，與網頁同站
@@ -332,8 +332,15 @@ const LINE_OA = STORE === '台中店' ? '@106jricf' : '@smallday305';           
 const LINE_NAME = STORE === '台中店' ? '小日子寫真館- 台中館' : '小日子寫真館2館';
 /* 手機（含 iPad）才用分享選單與 LINE 預填連結；電腦改成直接下載圖片＋複製訊息 */
 const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+/* 客服聊天室標題：拍 + 月日 + 月中第一個字 + 房號 + 姓名（例：拍1218茵1007鄭瑀柔） */
+function chatTitle(item){
+  const md = String(item.date || '').slice(5).replace('-', '');
+  const c = String(item.center || '').replace(/\s/g, '').replace(/^(桃園|臺中|台中|臺北|台北|新北|新竹|中壢|楊梅)(市|縣|區)?/, '');
+  return '拍' + md + ([...c][0] || '') + (item.room || '') + (item.name || '');
+}
 function lineText(item){
   return ['【小日子新生兒造型】',
+    '標題：' + chatTitle(item),
     '姓名：' + item.name,
     '電話：' + fmtPhone(item.phone),
     '日期：' + fmtDate(item.date),
